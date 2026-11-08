@@ -1,0 +1,11 @@
+
+# Terraform local cache and state files
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# Ansible generated lab artifacts
+ansible/generated/
+__pycache__/
+*.pyc

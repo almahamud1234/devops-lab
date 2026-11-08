@@ -1,0 +1,33 @@
+name: DevOps Lab Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-portfolio:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run security hygiene check
+        run: ./security/check-hygiene.sh
+
+      - name: Run all project verification scripts
+        run: |
+          set -euo pipefail
+          for script in projects/*/scripts/verify.sh; do
+            echo "Running ${script}..."
+            bash "${script}"
+          done
+
+      - name: Run DevOps AI Agent portfolio audit
+        run: PYTHONPATH=projects/07-python-devops-ai-agent python3 -m agent.cli --json
