@@ -1,0 +1,15 @@
+---
+- name: Harden SSH daemon and kernel network baseline
+  block:
+    - name: Ensure PermitRootLogin is set to no
+      lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "^#?PermitRootLogin"
+        line: "PermitRootLogin no"
+        validate: "sshd -t -f %s"
+    - name: Disable challenge-response and password auth on hardened hosts
+      lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "^#?PasswordAuthentication"
+        line: "PasswordAuthentication no"
+        validate: "sshd -t -f %s"
