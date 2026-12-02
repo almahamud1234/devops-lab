@@ -1,0 +1,9 @@
+{
+  "title": "Platform Observability Overview",
+  "uid": "platform-obs-overview",
+  "schemaVersion": 39,
+  "panels": [
+    {"id": 1, "title": "HTTP 5xx Error Rate", "type": "timeseries"},
+    {"id": 2, "title": "Request Latency P95", "type": "timeseries"}
+  ]
+}

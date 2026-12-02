@@ -1,0 +1,27 @@
+groups:
+  - name: service-observability.rules
+    rules:
+      - alert: HighHttpErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "HTTP 5xx error rate above 5% for 2m"
+          runbook: "Check ingress/service logs, recent rollout, and upstream health."
+      - alert: HighPodRestartRate
+        expr: increase(kube_pod_container_status_restarts_total[15m]) > 3
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pod container restarting frequently over 15m"
+          runbook: "Inspect pod events, exit codes, and container logs with kubectl."
+      - alert: HighContainerMemoryPressure
+        expr: container_memory_working_set_bytes / container_spec_memory_limit_bytes > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container memory usage above 85% of limit"
+          runbook: "Check memory leaks, tune resource limits, or scale replicas."
