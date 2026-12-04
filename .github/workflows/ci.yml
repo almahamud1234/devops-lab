@@ -1,0 +1,36 @@
+name: DevOps Lab CI
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify project files exist
+        run: |
+          test -f app/index.html
+          test -f app/Dockerfile
+          test -f app/docker-compose.yml
+
+      - name: Validate Docker Compose config
+        working-directory: app
+        run: docker compose config
+
+      - name: Build Docker image
+        working-directory: app
+        run: docker build -t my-web-app:ci-test .
+
+      - name: Test container serves HTML
+        run: |
+          docker run -d --name ci-web -p 8080:80 my-web-app:ci-test
+          sleep 2
+          curl -sf http://localhost:8080 | grep -q "Hello from my Custom Docker Image!"
+          docker rm -f ci-web
