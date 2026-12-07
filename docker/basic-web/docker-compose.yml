@@ -1,0 +1,13 @@
+services:
+  web:
+    build: .
+    image: my-web-app:v2
+    container_name: compose-web
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+  cache:
+    image: redis:alpine
+    container_name: compose-redis
+    restart: unless-stopped
