@@ -1,34 +1,30 @@
-name: DevOps Lab CI
+name: DevOps Lab & Capstone CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
-  validate-lab:
+  validate-lab-and-capstone:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Verify core lab directories and notes exist
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Capstone Python API
+        run: python3 -m py_compile projects/01-production-web-platform/app/server.py
+      - name: Verify lab notes and capstone project files
         run: |
-          test -d notes
-          test -f notes/part-18-terraform-basics.md
-          test -f notes/part-19-terraform-loops-and-state.md
-          test -f notes/part-20-ansible-configuration-management.md
-          test -f notes/part-21-cicd-github-actions.md
-          test -f notes/part-22-observability-monitoring-logging.md
-          test -f notes/part-23-devsecops-container-security.md
+          test -f README.md
+          test -f projects/01-production-web-platform/README.md
+          test -f projects/01-production-web-platform/app/Dockerfile
+          test -f projects/01-production-web-platform/nginx/nginx.conf
+          test -f projects/01-production-web-platform/docker-compose.yml
+          test -f projects/01-production-web-platform/k8s/production-stack.yaml
+          test -f projects/01-production-web-platform/monitoring/prometheus-capstone.yml
           test -f notes/part-24-end-to-end-devops-architecture.md
-          test -f ansible/playbook.yml
-          test -f terraform/main.tf
-          test -f terraform/part19-loops/main.tf
-          test -f observability/prometheus.yml
-
-      - name: Run security hygiene check
+      - name: Run DevSecOps security hygiene check
         run: ./security/check-hygiene.sh
