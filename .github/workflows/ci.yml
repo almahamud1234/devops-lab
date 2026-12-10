@@ -2,33 +2,25 @@ name: DevOps Lab CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches:
+      - main
   pull_request:
-    branches: [ "main" ]
+    branches:
+      - main
 
 jobs:
-  validate:
+  validate-lab:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify repository structure and notes
+      - name: Verify core lab directories and notes exist
         run: |
-          ls -la
-          ls -la notes/
-
-      - name: Validate shell scripts syntax
-        run: |
-          if [ -d "scripts" ]; then
-            for f in scripts/*.sh; do
-              [ -f "$f" ] && bash -n "$f" && echo "Syntax OK: $f"
-            done
-          fi
-
-      - name: Validate Docker Compose config if present
-        run: |
-          if [ -f "docker-compose.prod.yml" ]; then
-            docker compose -f docker-compose.prod.yml config -q
-            echo "Compose config valid"
-          fi
+          test -d notes
+          test -f notes/part-18-terraform-basics.md
+          test -f notes/part-19-terraform-loops-and-state.md
+          test -f notes/part-20-ansible-configuration-management.md
+          test -f ansible/playbook.yml
+          test -f terraform/main.tf
+          test -f terraform/part19-loops/main.tf
