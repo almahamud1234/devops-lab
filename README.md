@@ -50,3 +50,7 @@ for s in projects/*/scripts/verify.sh; do echo "=== $s ==="; "$s"; done
 - **Least Privilege:** Non-root container users (`appuser`), read-only CI tokens (`contents: read`), and disabled root SSH login.
 - **Network Isolation:** Multi-tier Docker networks (`frontend_net` vs. `backend_net`) and non-overlapping VPC CIDRs (`10.10.0.0/16`, `10.20.0.0/16`, `10.30.0.0/16`).
 - **Observability & Healthchecks:** Structured JSON logging, Prometheus metrics, Kubernetes probes, and healthcheck-gated service dependencies.
+
+### Additional Production Projects
+- `projects/06-kubernetes-k3s-production-app`: Hardened Kubernetes (`k3s`) workload stack with zero-downtime RollingUpdate, non-root Pod security, Traefik Ingress, HPA, and NetworkPolicy.
+- `projects/07-python-devops-ai-agent`: Allowlisted Python DevOps diagnostic and Kubernetes security audit agent with human-in-the-loop guardrails.

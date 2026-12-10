@@ -48,3 +48,25 @@ This guide documents the architectural decisions, trade-offs, security controls,
 
 **Q9. Why enforce `permissions: contents: read` and `concurrency` cancellation in GitHub Actions?**
 - **Answer:** `permissions: contents: read` enforces least privilege on `GITHUB_TOKEN` to limit supply-chain blast radius, while `concurrency: cancel-in-progress: true` cancels superseded PR runs to save runner minutes and speed up feedback.
+---
+
+## Project 06: Production Kubernetes (`k3s`) Application Stack (`06-kubernetes-k3s-production-app`)
+
+**Q10. Why set `maxUnavailable: 0` and `maxSurge: 1` on a `RollingUpdate` Deployment?**
+- **Answer:** Kubernetes creates one new pod (`maxSurge: 1`) and waits for its `readinessProbe` to pass before terminating an existing pod (`maxUnavailable: 0`), preserving full capacity during rolling updates.
+
+**Q11. Why combine `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, and `automountServiceAccountToken: false`?**
+- **Answer:** Together they enforce least privilege and defense in depth: pods cannot run as root, gain escalated privileges, keep Linux capabilities, or expose an unused service account token if compromised.
+
+**Q12. How do `readinessProbe` and `livenessProbe` differ, and why restrict `NetworkPolicy` egress to DNS (`UDP :53`)?**
+- **Answer:** `readinessProbe` controls whether a pod receives `Service` traffic, whereas `livenessProbe` triggers a container restart when wedged. Limiting egress to `UDP :53` allows name resolution while blocking unauthorized outbound traffic.
+
+---
+
+## Project 07: Python DevOps Troubleshooting & Audit Agent (`07-python-devops-ai-agent`)
+
+**Q13. How do you keep a DevOps AI agent safe when interacting with repositories and infrastructure?**
+- **Answer:** Restrict execution to explicit allowlisted functions/commands, separate read-only diagnostics from state mutations, enforce human-in-the-loop approval before mutating state, and validate logic deterministically in CI.
+
+**Q14. What distinguishes a tool-calling agent from a single-turn LLM prompt?**
+- **Answer:** A single-turn LLM prompt relies solely on static model weights, whereas a tool-calling agent inspects live system state through structured tools, evaluates actual outputs, and grounds its diagnosis in real evidence.
