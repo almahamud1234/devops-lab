@@ -1,0 +1,24 @@
+---
+- name: Validate hardening variables are defined
+  ansible.builtin.assert:
+    that:
+      - hardening_ssh_port | int > 0
+      - hardening_allow_root_login in ["no", "prohibit-password"]
+    fail_msg: "Invalid SSH hardening configuration variables."
+
+- name: Render SSH hardening drop-in template
+  ansible.builtin.template:
+    src: sshd_hardening.conf.j2
+    dest: /tmp/sshd_hardening.conf
+    mode: "0640"
+  notify: Log sshd hardening reload
+
+- name: Record hardening baseline summary
+  ansible.builtin.copy:
+    dest: /tmp/hardening_summary.txt
+    mode: "0644"
+    content: |
+      Host: {{ inventory_hostname }}
+      Timezone: {{ hardening_timezone }}
+      SSH Port: {{ hardening_ssh_port }}
+      PermitRootLogin: {{ hardening_allow_root_login }}
