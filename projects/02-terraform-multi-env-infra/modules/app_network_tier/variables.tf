@@ -15,3 +15,8 @@ variable "enable_ha" {
   type    = bool
   default = false
 }
+
+variable "allowed_ports" {
+  type    = list(number)
+  default = [80, 443]
+}
