@@ -4,3 +4,6 @@
 *.tfstate
 *.tfstate.*
 *.tfvars
+
+# Ansible generated lab artifacts
+ansible/generated/
