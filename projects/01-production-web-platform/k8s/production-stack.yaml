@@ -1,0 +1,105 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: devops-capstone
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: capstone-api-config
+  namespace: devops-capstone
+data:
+  APP_ENV: production
+  APP_VERSION: 1.0.0
+  PORT: "8000"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: capstone-api-secret
+  namespace: devops-capstone
+type: Opaque
+stringData:
+  API_INTERNAL_TOKEN: capstone-demo-token-change-in-prod
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: capstone-api
+  namespace: devops-capstone
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: capstone-api
+  template:
+    metadata:
+      labels:
+        app: capstone-api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: api
+          image: devops-capstone-api:1.0.0
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: capstone-api-config
+            - secretRef:
+                name: capstone-api-secret
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 300m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 3
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: capstone-api-svc
+  namespace: devops-capstone
+spec:
+  type: ClusterIP
+  selector:
+    app: capstone-api
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: capstone-api-hpa
+  namespace: devops-capstone
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: capstone-api
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
