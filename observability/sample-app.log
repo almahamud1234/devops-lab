@@ -1,0 +1,3 @@
+{"timestamp":"2026-12-10T08:01:01Z","level":"INFO","service":"web","status":200,"latency_ms":18,"msg":"Health check passed"}
+{"timestamp":"2026-12-10T08:01:15Z","level":"WARN","service":"web","status":429,"latency_ms":42,"msg":"Rate limit threshold approaching"}
+{"timestamp":"2026-12-10T08:01:30Z","level":"ERROR","service":"web","status":503,"latency_ms":1205,"msg":"Upstream database connection timeout"}
