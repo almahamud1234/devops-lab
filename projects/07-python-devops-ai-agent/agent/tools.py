@@ -14,12 +14,15 @@ def audit_repo_projects(repo_root: Path) -> dict[str, object]:
     if not projects_dir.exists():
         return {"ok": False, "error": "projects directory not found"}
     items = []
+    all_complete = True
     for p in sorted(projects_dir.iterdir()):
         if p.is_dir():
             has_readme = (p / "README.md").is_file()
             has_verify = (p / "scripts" / "verify.sh").is_file()
+            if not (has_readme and has_verify):
+                all_complete = False
             items.append({"name": p.name, "readme": has_readme, "verify_script": has_verify})
-    return {"ok": True, "project_count": len(items), "projects": items}
+    return {"ok": all_complete and len(items) > 0, "project_count": len(items), "projects": items}
 
 
 def audit_k8s_stack(repo_root: Path) -> dict[str, object]:
@@ -36,6 +39,18 @@ def audit_k8s_stack(repo_root: Path) -> dict[str, object]:
         "NetworkPolicy",
     ]
     missing = [tok for tok in required_tokens if tok not in text]
+    return {"ok": len(missing) == 0, "missing_controls": missing}
+
+
+def audit_observability_stack(repo_root: Path) -> dict[str, object]:
+    obs_dir = repo_root / "projects" / "08-observability-prometheus-grafana-stack"
+    alerts = obs_dir / "prometheus" / "alerts.yml"
+    prom = obs_dir / "prometheus" / "prometheus.yml"
+    if not (alerts.is_file() and prom.is_file()):
+        return {"ok": False, "error": "observability configs missing"}
+    text = alerts.read_text(encoding="utf-8")
+    required_alerts = ["HighPodRestartRate", "HighContainerMemoryPressure", "runbook:"]
+    missing = [tok for tok in required_alerts if tok not in text]
     return {"ok": len(missing) == 0, "missing_controls": missing}
 
 

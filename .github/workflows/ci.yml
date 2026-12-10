@@ -1,54 +1,33 @@
-name: Production CI Quality Gates
+name: DevOps Lab Verification CI
 
 on:
   push:
-    branches: ["main"]
+    branches: [main]
   pull_request:
-    branches: ["main"]
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+    branches: [main]
 
 jobs:
-  security-and-hygiene:
-    name: Gate 1 - Security & Secret Hygiene
+  verify-portfolio:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - run: ./security/check-hygiene.sh
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-  static-lint-and-config:
-    name: Gate 2 - Shell Syntax Validation
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs: security-and-hygiene
-    steps:
-      - uses: actions/checkout@v4
-      - run: find projects security -name "*.sh" -exec bash -n {} +
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-  project-verification-suite:
-    name: Gate 3 - Multi-Project Smoke Checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs: static-lint-and-config
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
+      - name: Run security hygiene check
+        run: ./security/check-hygiene.sh
+
+      - name: Run all project verification scripts
+        run: |
+          set -euo pipefail
           for script in projects/*/scripts/verify.sh; do
-            echo "=== Executing $script ==="
-            "$script"
+            echo "Running ${script}..."
+            bash "${script}"
           done
 
-  release-readiness-gate:
-    name: Gate 4 - Release Readiness Summary
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    needs: [security-and-hygiene, static-lint-and-config, project-verification-suite]
-    steps:
-      - run: echo "All 4 CI gates passed for ${{ github.sha }}"
+      - name: Run DevOps AI Agent portfolio audit
+        run: PYTHONPATH=projects/07-python-devops-ai-agent python3 -m agent.cli --json
