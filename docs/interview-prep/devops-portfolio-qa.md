@@ -70,3 +70,12 @@ This guide documents the architectural decisions, trade-offs, security controls,
 
 **Q14. What distinguishes a tool-calling agent from a single-turn LLM prompt?**
 - **Answer:** A single-turn LLM prompt relies solely on static model weights, whereas a tool-calling agent inspects live system state through structured tools, evaluates actual outputs, and grounds its diagnosis in real evidence.
+---
+
+## Project 08: Observability, Alerting & On-Call Triage Stack (`08-observability-prometheus-grafana-stack`)
+
+**Q15. How do you prevent alert fatigue when configuring Prometheus alerting rules?**
+- **Answer:** Alert on symptoms and saturation tied to service health rather than noisy raw counters, use `for` windows to filter transient spikes, and attach clear triage steps to every alert.
+
+**Q16. What is your first step when a pod shows repeated restarts or high memory usage?**
+- **Answer:** Inspect pod status, exit codes (such as `OOMKilled`), and recent logs/events first, then verify whether the cause is an application issue, probe misconfiguration, or resource limit mismatch before mutating production state.

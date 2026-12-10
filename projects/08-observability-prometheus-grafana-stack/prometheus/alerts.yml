@@ -1,0 +1,20 @@
+groups:
+  - name: prod-web-slo-alerts
+    rules:
+      - alert: HighPodRestartRate
+        expr: increase(kube_pod_container_status_restarts_total{namespace="prod-web"}[15m]) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pod restarting repeatedly in prod-web"
+          runbook: "Inspect kubectl describe pod and logs in namespace prod-web"
+
+      - alert: HighContainerMemoryPressure
+        expr: (container_memory_working_set_bytes{namespace="prod-web",container!=""} / container_spec_memory_limit_bytes{namespace="prod-web",container!=""}) > 0.85
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Container memory usage above 85% of limit"
+          runbook: "Check memory leak or raise container memory limit with rollout"
