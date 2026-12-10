@@ -1,0 +1,6 @@
+# Managed by Ansible - base_hardening role
+Port {{ hardening_ssh_port }}
+PermitRootLogin {{ hardening_allow_root_login }}
+PasswordAuthentication no
+PubkeyAuthentication yes
+X11Forwarding no

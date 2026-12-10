@@ -1,0 +1,9 @@
+---
+- name: Harden and provision target Linux servers
+  hosts: web_servers
+  become: false
+  gather_facts: false
+  vars_files:
+    - roles/base_hardening/vars/main.yml
+  roles:
+    - role: base_hardening

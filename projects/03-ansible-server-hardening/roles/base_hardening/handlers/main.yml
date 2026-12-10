@@ -1,0 +1,4 @@
+---
+- name: Log sshd hardening reload
+  ansible.builtin.debug:
+    msg: "SSH hardening config updated (PermitRootLogin={{ hardening_allow_root_login }}, Port={{ hardening_ssh_port }})"
