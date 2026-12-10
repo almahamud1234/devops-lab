@@ -7,3 +7,5 @@
 
 # Ansible generated lab artifacts
 ansible/generated/
+__pycache__/
+*.pyc
