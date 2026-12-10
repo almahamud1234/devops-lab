@@ -1,11 +1,10 @@
 # Project 02: Multi-Environment Cloud Infrastructure Blueprint
 
-Modular Terraform architecture using a shared module (`modules/app_network_tier/`) across `dev`, `staging`, and `prod` environments.
+## Architecture
+A shared Terraform module (`modules/app_network_tier/`) defines dynamic `cidrsubnet` public/private subnets, HA replica rules, and firewall ports, consumed independently by `dev` (10.10.0.0/16), `staging` (10.20.0.0/16), and `prod` (10.30.0.0/16) via separate `.tfvars` files.
 
-## Environments
-- `dev`: CIDR `10.10.0.0/16`, 1 instance, HA disabled, ports `[80, 443, 8080]`
-- `staging`: CIDR `10.20.0.0/16`, 2 instances, HA enabled, ports `[80, 443]`
-- `prod`: CIDR `10.30.0.0/16`, 3 instances, HA enabled, port `[443]`
+## Diagram
+modules/app_network_tier -> [dev: 10.10.0.0/16, HA=false] | [staging: 10.20.0.0/16, HA=true] | [prod: 10.30.0.0/16, HA=true, port 443]
 
 ## Quick Verify
 ./scripts/validate-all-envs.sh
