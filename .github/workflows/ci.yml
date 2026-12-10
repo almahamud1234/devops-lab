@@ -21,6 +21,14 @@ jobs:
           test -f notes/part-18-terraform-basics.md
           test -f notes/part-19-terraform-loops-and-state.md
           test -f notes/part-20-ansible-configuration-management.md
+          test -f notes/part-21-cicd-github-actions.md
+          test -f notes/part-22-observability-monitoring-logging.md
+          test -f notes/part-23-devsecops-container-security.md
+          test -f notes/part-24-end-to-end-devops-architecture.md
           test -f ansible/playbook.yml
           test -f terraform/main.tf
           test -f terraform/part19-loops/main.tf
+          test -f observability/prometheus.yml
+
+      - name: Run security hygiene check
+        run: ./security/check-hygiene.sh
