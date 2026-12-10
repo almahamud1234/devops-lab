@@ -15,7 +15,7 @@ def main() -> int:
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args()
 
-    default_root = Path(__file__).resolve().parents[2]
+    default_root = Path(__file__).resolve().parents[3]
     repo_root = Path(args.repo_root).resolve() if args.repo_root else default_root
 
     report = run_devops_audit_agent(
