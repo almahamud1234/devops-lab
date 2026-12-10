@@ -1,30 +1,54 @@
-name: DevOps Lab & Capstone CI
+name: Production CI Quality Gates
 
 on:
   push:
-    branches: [main]
+    branches: ["main"]
   pull_request:
-    branches: [main]
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  validate-lab-and-capstone:
+  security-and-hygiene:
+    name: Gate 1 - Security & Secret Hygiene
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Compile Capstone Python API
-        run: python3 -m py_compile projects/01-production-web-platform/app/server.py
-      - name: Verify lab notes and capstone project files
-        run: |
-          test -f README.md
-          test -f projects/01-production-web-platform/README.md
-          test -f projects/01-production-web-platform/app/Dockerfile
-          test -f projects/01-production-web-platform/nginx/nginx.conf
-          test -f projects/01-production-web-platform/docker-compose.yml
-          test -f projects/01-production-web-platform/k8s/production-stack.yaml
-          test -f projects/01-production-web-platform/monitoring/prometheus-capstone.yml
-          test -f notes/part-24-end-to-end-devops-architecture.md
-      - name: Run DevSecOps security hygiene check
-        run: ./security/check-hygiene.sh
+      - run: ./security/check-hygiene.sh
+
+  static-lint-and-config:
+    name: Gate 2 - Shell Syntax Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: security-and-hygiene
+    steps:
+      - uses: actions/checkout@v4
+      - run: find projects security -name "*.sh" -exec bash -n {} +
+
+  project-verification-suite:
+    name: Gate 3 - Multi-Project Smoke Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: static-lint-and-config
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for script in projects/*/scripts/verify.sh; do
+            echo "=== Executing $script ==="
+            "$script"
+          done
+
+  release-readiness-gate:
+    name: Gate 4 - Release Readiness Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [security-and-hygiene, static-lint-and-config, project-verification-suite]
+    steps:
+      - run: echo "All 4 CI gates passed for ${{ github.sha }}"
