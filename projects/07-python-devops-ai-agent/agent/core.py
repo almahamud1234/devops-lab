@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from agent.tools import (
+    audit_end_to_end_service,
     audit_k8s_stack,
     audit_observability_stack,
     audit_repo_projects,
@@ -23,6 +24,7 @@ def run_devops_audit_agent(repo_root: Path, goal: str, approve_mutations: bool =
     repo_audit = audit_repo_projects(repo_root)
     k8s_audit = audit_k8s_stack(repo_root)
     obs_audit = audit_observability_stack(repo_root)
+    svc_audit = audit_end_to_end_service(repo_root)
     git_status = run_allowlisted_check(repo_root, "git_status")
     git_log = run_allowlisted_check(repo_root, "git_recent_commits")
 
@@ -30,6 +32,7 @@ def run_devops_audit_agent(repo_root: Path, goal: str, approve_mutations: bool =
         "repo_audit": repo_audit,
         "k8s_audit": k8s_audit,
         "observability_audit": obs_audit,
+        "end_to_end_service_audit": svc_audit,
         "git_status": git_status,
         "git_log": git_log,
     }

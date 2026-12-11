@@ -26,6 +26,7 @@ class OrderServiceIntegrationTests(unittest.TestCase):
     def test_health_and_readiness_endpoints(self) -> None:
         with urllib.request.urlopen(f"{self.base_url}/healthz") as resp:
             self.assertEqual(resp.status, 200)
+            self.assertTrue(resp.headers.get("X-Request-ID"))
             self.assertEqual(json.loads(resp.read().decode())["status"], "alive")
 
         with urllib.request.urlopen(f"{self.base_url}/readyz") as resp:
@@ -36,14 +37,15 @@ class OrderServiceIntegrationTests(unittest.TestCase):
         req = urllib.request.Request(
             f"{self.base_url}/orders",
             data=json.dumps({"item": "k3s-cluster-node", "quantity": 2}).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "X-Request-ID": "trace-test-123"},
             method="POST",
         )
         with urllib.request.urlopen(req) as resp:
             self.assertEqual(resp.status, 201)
+            self.assertEqual(resp.headers.get("X-Request-ID"), "trace-test-123")
             body = json.loads(resp.read().decode())
             self.assertEqual(body["status"], "accepted")
-            self.assertEqual(body["quantity"], 2)
+            self.assertEqual(body["request_id"], "trace-test-123")
 
         bad_req = urllib.request.Request(
             f"{self.base_url}/orders",
@@ -51,14 +53,18 @@ class OrderServiceIntegrationTests(unittest.TestCase):
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with self.assertRaises(urllib.error.HTTPError) as ctx:
+        try:
             urllib.request.urlopen(bad_req)
-        self.assertEqual(ctx.exception.code, 422)
+            self.fail("Expected HTTPError 422")
+        except urllib.error.HTTPError as exc:
+            self.assertEqual(exc.code, 422)
+            exc.close()
 
         with urllib.request.urlopen(f"{self.base_url}/metrics") as m_resp:
             metrics_text = m_resp.read().decode("utf-8")
             self.assertIn("order_service_orders_total", metrics_text)
             self.assertIn("http_requests_total", metrics_text)
+            self.assertIn("http_request_duration_seconds_sum", metrics_text)
 
 
 if __name__ == "__main__":
