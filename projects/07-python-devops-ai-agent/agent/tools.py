@@ -54,6 +54,21 @@ def audit_observability_stack(repo_root: Path) -> dict[str, object]:
     return {"ok": len(missing) == 0, "missing_controls": missing}
 
 
+
+
+def audit_end_to_end_service(repo_root: Path) -> dict[str, object]:
+    svc_dir = repo_root / "projects" / "09-end-to-end-production-service"
+    dockerfile = svc_dir / "Dockerfile"
+    k8s = svc_dir / "k8s" / "deployment.yaml"
+    if not (dockerfile.is_file() and k8s.is_file()):
+        return {"ok": False, "error": "project 09 files missing"}
+    d_text = dockerfile.read_text(encoding="utf-8")
+    k_text = k8s.read_text(encoding="utf-8")
+    missing = [tok for tok in ["readOnlyRootFilesystem: true", "maxUnavailable: 0", "NetworkPolicy"] if tok not in k_text]
+    if "USER 10001:10001" not in d_text:
+        missing.append("USER 10001:10001")
+    return {"ok": len(missing) == 0, "missing_controls": missing}
+
 def run_allowlisted_check(repo_root: Path, check_name: str) -> dict[str, object]:
     cmd = ALLOWED_READONLY_CMDS.get(check_name)
     if not cmd:
