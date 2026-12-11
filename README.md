@@ -75,3 +75,4 @@ for s in projects/*/scripts/verify.sh; do echo "=== $s ==="; "$s"; done
   - `docs/postmortems/01-prod-web-rollout-and-memory-triage.md`: Rollout safety verification, memory pressure triage sequence, and preventive controls.
 - **Interview Preparation (`docs/interview-prep/`):**
   - `docs/interview-prep/devops-portfolio-qa.md` & `docs/interview-prep/mock-interview-round1.md`: Architectural trade-offs and production troubleshooting Q&A.
+- `projects/09-end-to-end-production-service`: Complete end-to-end Python microservice with live HTTP integration tests, Prometheus `/metrics`, graceful `SIGTERM` drain, non-root Dockerfile, and hardened Kubernetes (`k3s`) manifests.
