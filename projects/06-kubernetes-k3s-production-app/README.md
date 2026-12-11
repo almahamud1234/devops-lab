@@ -1,30 +1,70 @@
-# Project 06: Production Kubernetes (k3s) Application Stack
+# Project 06: Hardened Production Kubernetes Application (`k3s`)
 
-A hardened, zero-downtime Kubernetes workload deployment designed for lightweight production clusters (`k3s`) and portable across managed Kubernetes platforms (EKS, GKE, AKS).
+A defense-in-depth Kubernetes deployment architecture engineered for lightweight `k3s` clusters and production-equivalent security baselines. This module demonstrates zero-downtime rolling deployments, strict non-root container execution, resource governance, horizontal autoscaling, and default-deny network egress isolation.
 
-## Architecture Overview
+## System Architecture & Traffic Flow
 
 ```text
-Client Traffic (HTTP :80) -> Traefik Ingress -> ClusterIP Service (:80 -> :8080) -> Deployment (2..5 Pods, non-root nginx :8080) -> CoreDNS (UDP :53)
+                   +----------------------------------------------------+
+                   |              Namespace: prod-web                   |
+                   |                                                    |
+  Client Traffic --+--> [Service: web-app-svc :80 -> targetPort :8080]  |
+                   |             |                                      |
+                   |             v                                      |
+                   |    +----------------------------------------+      |
+                   |    | Deployment: web-app (RollingUpdate)    |      |
+                   |    |   maxUnavailable: 0 | maxSurge: 1        |      |
+                   |    |   +----------------------------------+ |      |
+                   |    |   | Container: nginx-unprivileged    | |      |
+                   |    |   | - Non-Root (UID 101)             | |      |
+                   |    |   | - Capabilities Dropped: ALL      | |      |
+                   |    |   | - Readiness & Liveness Probes    | |      |
+                   |    |   | - CPU/Memory Requests & Limits   | |      |
+                   |    |   +----------------------------------+ |      |
+                   |    +----------------------------------------+      |
+                   |             ^                        |             |
+                   |             |                        v             |
+                   |    [HorizontalPodAutoscaler]   [NetworkPolicy]     |
+                   |     (2 to 5 Replicas @ 70%)    (Egress: UDP :53)   |
+                   +----------------------------------------------------+
 ```
 
-## Production Engineering Controls
+## Production Security & Reliability Controls
 
-| Control Area | Implementation | Operational Purpose |
+| Control Layer | Configuration | Security & Operational Impact |
 | :--- | :--- | :--- |
-| **Zero-Downtime Rollouts** | `RollingUpdate` (`maxUnavailable: 0`, `maxSurge: 1`) | Ensures full capacity during deployments and config updates |
-| **Pod Security Hardening** | `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, `automountServiceAccountToken: false` | Enforces Least Privilege and mitigates container breakout blast radius |
-| **Health & Self-Healing** | HTTP `readinessProbe` and `livenessProbe` on port `8080` | Removes unready pods from Service endpoints and restarts wedged containers |
-| **Resource Governance** | Explicit CPU (`50m`-`200m`) and Memory (`64Mi`-`128Mi`) bounds + `HPA` | Prevents noisy-neighbor starvation and scales automatically under load |
-| **Network Segmentation** | `NetworkPolicy` restricting ingress to `:8080` and egress to DNS `:53` | Blocks lateral movement and unauthorized outbound connections |
+| **Non-Root Execution** | `nginxinc/nginx-unprivileged` on port `8080` with `runAsNonRoot: true`, `runAsUser: 101` | Eliminates root privileges inside the container while Service maps external port `80` to `8080` |
+| **Privilege & Capability Hardening** | `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, `seccompProfile: RuntimeDefault` | Prevents privilege escalation and restricts kernel syscall surface |
+| **Zero-Downtime Rollouts** | `RollingUpdate` (`maxUnavailable: 0`, `maxSurge: 1`) + `readinessProbe` | Unhealthy or unready new pods never receive traffic and never terminate healthy pods |
+| **Resource Governance & Autoscaling** | Explicit CPU/Memory `requests` & `limits` + `HorizontalPodAutoscaler` (`minReplicas: 2`, `maxReplicas: 5`) | Prevents noisy-neighbor resource exhaustion and scales automatically under load |
+| **Zero-Trust Egress Isolation** | Default-deny egress `NetworkPolicy` allowing only `UDP :53` to CoreDNS | Blocks unauthorized outbound connections, reverse shells, and data exfiltration |
 
-## Verification & Live Deployment (`ubuntu-lab` `k3s` VM)
+## Directory Structure
+
+```text
+06-kubernetes-k3s-production-app/
+├── k8s/
+│   └── production-stack.yaml   # Namespace, ConfigMap, Deployment, Service, HPA, NetworkPolicy
+├── scripts/
+│   └── verify.sh               # Automated manifest validation & security control gate
+└── README.md
+```
+
+## Deployment, Verification & Rollback Workflow
 
 ```bash
+# 1. Run static manifest & security control verification
 ./scripts/verify.sh
+
+# 2. Apply stack to a running k3s / Kubernetes cluster
 kubectl apply -f k8s/production-stack.yaml
-kubectl rollout status deployment/web-app -n prod-web --timeout=90s
-kubectl get all,ingress,hpa,networkpolicy -n prod-web
-curl -i http://localhost/
-kubectl delete namespace prod-web
+kubectl -n prod-web rollout status deployment/web-app
+
+# 3. Instant rollback if a bad image fails readiness checks
+kubectl -n prod-web rollout undo deployment/web-app
 ```
+
+## Production Focus & Trade-offs
+
+- **Defense-in-depth over convenience:** Running unprivileged Nginx on port `8080` requires explicit Service port translation (`80 -> 8080`), which eliminates root execution without altering client behavior.
+- **Strict egress allowlisting:** Restricting outbound traffic to DNS (`UDP :53`) protects stateless web tiers against lateral movement; workloads needing external APIs must declare explicit egress peers.

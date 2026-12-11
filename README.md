@@ -55,11 +55,23 @@ for s in projects/*/scripts/verify.sh; do echo "=== $s ==="; "$s"; done
 - `projects/06-kubernetes-k3s-production-app`: Hardened Kubernetes (`k3s`) workload stack with zero-downtime RollingUpdate, non-root Pod security, Traefik Ingress, HPA, and NetworkPolicy.
 - `projects/07-python-devops-ai-agent`: Allowlisted Python DevOps diagnostic and Kubernetes security audit agent with human-in-the-loop guardrails.
 - `projects/08-observability-prometheus-grafana-stack`: Prometheus scrape/alert rules, Grafana datasource config, and incident triage runbook.
+---
 
-### Architecture Decision Records (ADRs)
-- `docs/adr/001-k3s-and-pod-security.md`: Lightweight Kubernetes (`k3s`), non-root container hardening, probes, HPA, and egress `NetworkPolicy` trade-offs.
-- `docs/adr/002-ai-agent-guardrails.md`: Allowlisted diagnostics and human-in-the-loop mutation approval in the Python DevOps AI Agent.
+## Extended Cloud-Native, AI Ops & Observability Modules (`06`–`08`)
 
-### Incident Postmortems & Automated Testing
-- `docs/postmortems/01-prod-web-rollout-and-memory-triage.md`: Rollout safety, memory pressure triage workflow, and preventive controls.
-- `projects/07-python-devops-ai-agent/tests/test_agent.py`: Unit tests covering repository root discovery, audit checks, and allowlist rejection.
+| Project | Focus Area | Key Engineering Controls |
+| :--- | :--- | :--- |
+| `projects/06-kubernetes-k3s-production-app` | Hardened Kubernetes Workload (`k3s`) | Non-root execution (`UID 101`), dropped Linux capabilities (`ALL`), readiness/liveness probes, zero-downtime rolling updates (`maxUnavailable: 0`), HPA, and default-deny egress `NetworkPolicy` (`UDP :53` DNS only) |
+| `projects/07-python-devops-ai-agent` | Python DevOps Audit & Guardrailed AI Agent | Strict allowlisted read-only diagnostics, repository/Kubernetes/observability compliance auditors, human-in-the-loop mutation approval, and automated `unittest` suite |
+| `projects/08-observability-prometheus-grafana-stack` | Prometheus & Grafana Observability Stack | Scrape configurations, SLO-aligned alert rules (`HighPodRestartRate`, `HighContainerMemoryPressure`), Grafana datasource provisioning, and incident triage runbooks |
+
+## Architecture Decision Records (ADRs), Postmortems & CI
+
+- **Continuous Integration (`.github/workflows/ci.yml`):** Executes `./security/check-hygiene.sh`, runs `scripts/verify.sh` across all 8 projects (`01`–`08`), runs Python unit tests, and executes the DevOps AI Agent audit on every push and pull request.
+- **Architecture Decision Records (`docs/adr/`):**
+  - `docs/adr/001-k3s-and-pod-security.md`: Lightweight Kubernetes (`k3s`), non-root container hardening, probes, HPA, and egress `NetworkPolicy` trade-offs.
+  - `docs/adr/002-ai-agent-guardrails.md`: Allowlisted diagnostics and human-in-the-loop mutation approval in the Python DevOps AI Agent.
+- **Incident Postmortems (`docs/postmortems/`):**
+  - `docs/postmortems/01-prod-web-rollout-and-memory-triage.md`: Rollout safety verification, memory pressure triage sequence, and preventive controls.
+- **Interview Preparation (`docs/interview-prep/`):**
+  - `docs/interview-prep/devops-portfolio-qa.md` & `docs/interview-prep/mock-interview-round1.md`: Architectural trade-offs and production troubleshooting Q&A.
