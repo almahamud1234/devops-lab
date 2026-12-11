@@ -55,3 +55,7 @@ for s in projects/*/scripts/verify.sh; do echo "=== $s ==="; "$s"; done
 - `projects/06-kubernetes-k3s-production-app`: Hardened Kubernetes (`k3s`) workload stack with zero-downtime RollingUpdate, non-root Pod security, Traefik Ingress, HPA, and NetworkPolicy.
 - `projects/07-python-devops-ai-agent`: Allowlisted Python DevOps diagnostic and Kubernetes security audit agent with human-in-the-loop guardrails.
 - `projects/08-observability-prometheus-grafana-stack`: Prometheus scrape/alert rules, Grafana datasource config, and incident triage runbook.
+
+### Architecture Decision Records (ADRs)
+- `docs/adr/001-k3s-and-pod-security.md`: Lightweight Kubernetes (`k3s`), non-root container hardening, probes, HPA, and egress `NetworkPolicy` trade-offs.
+- `docs/adr/002-ai-agent-guardrails.md`: Allowlisted diagnostics and human-in-the-loop mutation approval in the Python DevOps AI Agent.
