@@ -59,3 +59,7 @@ for s in projects/*/scripts/verify.sh; do echo "=== $s ==="; "$s"; done
 ### Architecture Decision Records (ADRs)
 - `docs/adr/001-k3s-and-pod-security.md`: Lightweight Kubernetes (`k3s`), non-root container hardening, probes, HPA, and egress `NetworkPolicy` trade-offs.
 - `docs/adr/002-ai-agent-guardrails.md`: Allowlisted diagnostics and human-in-the-loop mutation approval in the Python DevOps AI Agent.
+
+### Incident Postmortems & Automated Testing
+- `docs/postmortems/01-prod-web-rollout-and-memory-triage.md`: Rollout safety, memory pressure triage workflow, and preventive controls.
+- `projects/07-python-devops-ai-agent/tests/test_agent.py`: Unit tests covering repository root discovery, audit checks, and allowlist rejection.
