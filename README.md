@@ -1,32 +1,30 @@
-# DevOps & Cloud Engineering Portfolio Lab (`devops-lab`)
+# Enterprise DevOps, Cloud Infrastructure & Applied AI Portfolio
 
-A structured, hands-on portfolio repository of 13 production-inspired infrastructure, containerization, CI/CD, Kubernetes/GitOps, observability, DevSecOps, and progressive delivery projects.
+> **Author:** Md Abdulla Al Mahamud Rosi  
+> **Focus:** Terraform IaC, Ansible, Kubernetes/Helm GitOps, DevSecOps, Observability & Applied AI Engineering
 
----
+## 1. Overview
 
-## Projects Index (`01`–`13`)
+End-to-end portfolio of 13 production-oriented engineering projects with architecture docs, security hygiene gates, and operational runbooks.
 
-| # | Project | Core Focus |
+## 2. Project Index
+
+| # | Module | Focus |
 | :--- | :--- | :--- |
-| 01 | `01-production-web-platform` | Reverse proxy hardening, security headers & upstream health/keepalive |
-| 02 | `02-terraform-multi-env-infra` | Modular Terraform network layout & `dev`/`prod` environment isolation |
-| 03 | `03-ansible-server-hardening` | SSH daemon hardening, host inventory & automated verification |
-| 04 | `04-microservices-compose-stack` | Multi-service Docker Compose stack with segmented & internal networks |
-| 05 | `05-github-actions-cicd` | CI/CD pipeline with PR/main triggers & security hygiene gates |
-| 06 | `06-kubernetes-k3s-production-app` | Kubernetes/K3s Deployment, probes, resource limits & Ingress |
-| 07 | `07-python-devops-ai-agent` | Python incident triage helper with structured severity/action output |
-| 08 | `08-observability-prometheus-grafana-stack` | Prometheus alert rules & Grafana SLO/observability dashboard JSON |
-| 09 | `09-end-to-end-production-service` | Reference HTTP service with `/healthz`, `/readyz` & verification gate |
-| 10 | `10-gitops-helm-platform` | Helm chart packaging with base and production replica overrides |
-| 11 | `11-terraform-cloud-dr-platform` | Multi-module Terraform (`eu-central-1`), RPO/RTO DR policy & drift checks |
-| 12 | `12-devsecops-secrets-supply-chain` | Vault `ExternalSecret`, hardened pod spec, supply-chain policy & SBOM |
-| 13 | `13-progressive-delivery-observability-platform` | Weighted canary routing, Prometheus SLO gate & automated rollback controller |
+| 01 | [Production Web Platform](projects/01-production-web-platform/README.md) | Nginx, Docker & Security Headers |
+| 02 | [Terraform Multi-Env Infra](projects/02-terraform-multi-env-infra/README.md) | Modular IaC & State Isolation |
+| 03 | [Ansible Server Hardening](projects/03-ansible-server-hardening/README.md) | SSH/UFW Hardening & Audit Roles |
+| 04 | [Microservices Compose Stack](projects/04-microservices-compose-stack/README.md) | Docker Compose & Healthchecks |
+| 05 | [GitHub Actions CI/CD](projects/05-github-actions-cicd/README.md) | Automated Build, Test & Hygiene Gates |
+| 06 | [Kubernetes k3s Production App](projects/06-kubernetes-k3s-production-app/README.md) | Deployments, Ingress & Probes |
+| 07 | [Python DevOps AI Agent](projects/07-python-devops-ai-agent/README.md) | Automated Diagnostics & Triage |
+| 08 | [Observability Stack](projects/08-observability-prometheus-grafana-stack/README.md) | Prometheus, Grafana & Alerts |
+| 09 | [End-to-End Production Service](projects/09-end-to-end-production-service/README.md) | Full-Lifecycle Delivery & Rollback |
+| 10 | [GitOps & Helm Platform](projects/10-gitops-helm-platform/README.md) | Helm Charts & GitOps Reconciliation |
+| 11 | [Terraform Cloud DR Platform](projects/11-terraform-cloud-dr-platform/README.md) | Multi-Region DR & RPO/RTO Governance |
+| 12 | [DevSecOps & Supply Chain](projects/12-devsecops-secrets-supply-chain/README.md) | Secret Scanning, SBOM & Policy Gates |
+| 13 | [AI Document Classification Agent](projects/13-ai-document-classification-agent/README.md) | GDPR PII Redaction, Hybrid Classifier & K8s |
 
----
+## 3. Verification
 
-## Master Verification & Security Hygiene
 
-```bash
-./security/check-hygiene.sh && for d in projects/*; do [ -f "$d/scripts/verify.sh" ] && bash "$d/scripts/verify.sh"; done
-```
-| 13 | `13-ai-document-classification-agent` | GDPR-aware PII redaction, bilingual document classification & queue routing |
