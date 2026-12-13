@@ -1,49 +1,88 @@
 #!/usr/bin/env python3
 import json
+import math
 import re
 import sys
+from collections import Counter
+from pathlib import Path
+from typing import Dict, List
 
-PII_PATTERNS = [
-    (re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b"), "[REDACTED_IBAN]"),
-    (re.compile(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+"), "[REDACTED_EMAIL]"),
-]
+ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-RULES = [
-    ("invoice", "finance-ap", "high", ["invoice", "rechnung", "iban", "total due", "vat", "mwst"]),
-    ("contract", "legal-ops", "medium", ["agreement", "vertrag", "nda", "clause", "liability"]),
-    ("incident", "sre-oncall", "critical", ["outage", "502", "oomkilled", "latency", "sev1", "incident"]),
-]
+from pii_redactor import redact_pii
 
-def redact_pii(text: str) -> str:
-    cleaned = text
-    for pattern, token in PII_PATTERNS:
-        cleaned = pattern.sub(token, cleaned)
-    return cleaned
+CONFIDENCE_THRESHOLD = 0.65
+
+CATEGORY_PROFILES: Dict[str, Dict] = {
+    "invoice": {
+        "queue": "finance-ap",
+        "priority": "high",
+        "terms": ["invoice", "rechnung", "iban", "total", "due", "vat", "mwst", "eur", "payment", "zahlungsziel"],
+    },
+    "contract": {
+        "queue": "legal-ops",
+        "priority": "medium",
+        "terms": ["agreement", "vertrag", "nda", "clause", "liability", "haftung", "kuendigung", "confidential"],
+    },
+    "incident": {
+        "queue": "sre-oncall",
+        "priority": "critical",
+        "terms": ["outage", "502", "504", "oomkilled", "latency", "sev1", "incident", "downtime", "rollback"],
+    },
+}
+
+def tokenize(text: str) -> List[str]:
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+def cosine_similarity(a: Counter, b: Counter) -> float:
+    common = set(a.keys()) & set(b.keys())
+    dot = sum(a[k] * b[k] for k in common)
+    norm_a = math.sqrt(sum(v * v for v in a.values()))
+    norm_b = math.sqrt(sum(v * v for v in b.values()))
+    if norm_a == 0.0 or norm_b == 0.0:
+        return 0.0
+    return dot / (norm_a * norm_b)
 
 def classify_document(raw_text: str) -> dict:
-    sanitized = redact_pii(raw_text.strip())
-    lowered = sanitized.lower()
-    best_category = "general-admin"
-    best_queue = "ops-triage"
-    best_priority = "low"
-    best_hits = 0
-    for category, queue, priority, keywords in RULES:
-        hits = sum(1 for kw in keywords if kw in lowered)
-        if hits > best_hits:
-            best_hits = hits
-            best_category = category
-            best_queue = queue
-            best_priority = priority
-    confidence = round(min(0.55 + best_hits * 0.14, 0.98), 2) if best_hits > 0 else 0.50
+    sanitized, redacted_types = redact_pii(raw_text.strip())
+    tokens = tokenize(sanitized)
+    doc_vec = Counter(tokens)
+
+    scores: Dict[str, float] = {}
+    for category, cfg in CATEGORY_PROFILES.items():
+        proto_vec = Counter(cfg["terms"])
+        cos = cosine_similarity(doc_vec, proto_vec)
+        keyword_hits = sum(1 for t in cfg["terms"] if t in doc_vec)
+        score = min(0.99, round(cos * 1.45 + keyword_hits * 0.08, 3))
+        scores[category] = score
+
+    best_category = max(scores, key=scores.get)
+    best_score = scores[best_category]
+    needs_review = best_score < CONFIDENCE_THRESHOLD
+
+    if needs_review:
+        final_category = "unclassified-review"
+        target_queue = "human-triage"
+        priority = "medium"
+    else:
+        final_category = best_category
+        target_queue = CATEGORY_PROFILES[best_category]["queue"]
+        priority = CATEGORY_PROFILES[best_category]["priority"]
+
     return {
-        "category": best_category,
-        "target_queue": best_queue,
-        "priority": best_priority,
-        "confidence": confidence,
-        "pii_redacted": sanitized != raw_text.strip(),
-        "sanitized_preview": sanitized[:160],
+        "category": final_category,
+        "target_queue": target_queue,
+        "priority": priority,
+        "confidence": best_score,
+        "needs_human_review": needs_review,
+        "pii_redacted": len(redacted_types) > 0,
+        "redacted_entities": redacted_types,
+        "scores": scores,
+        "sanitized_preview": sanitized[:180],
     }
 
 if __name__ == "__main__":
-    sample = " ".join(sys.argv[1:]).strip() or "Rechnung #2026-88: Total due 1450 EUR with MwSt. Contact billing@vendor.de IBAN DE89370400440532013000"
+    sample = " ".join(sys.argv[1:]).strip() or "Rechnung #2026-88: Total due 1450 EUR with MwSt. Contact billing@vendor.de IBAN DE89370400440532013000 USt-IdNr DE123456789"
     print(json.dumps(classify_document(sample), indent=2))

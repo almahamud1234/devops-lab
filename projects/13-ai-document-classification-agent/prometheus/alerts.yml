@@ -1,0 +1,10 @@
+groups:
+  - name: ai-doc-classifier.rules
+    rules:
+      - alert: HighHumanReviewFallbackRate
+        expr: rate(doc_agent_human_review_total[10m]) / clamp_min(rate(doc_agent_requests_total[10m]), 1) > 0.25
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 25% of incoming documents fell back to human-triage"
