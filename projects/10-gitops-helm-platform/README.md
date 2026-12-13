@@ -1,45 +1,28 @@
-# Project 10: Enterprise GitOps & Multi-Environment Helm Delivery Platform
+# Project 10: GitOps & Helm Multi-Environment Packaging Platform
 
-A production GitOps delivery architecture combining parameterized Helm charts (`dev` vs `prod`), declarative ArgoCD reconciliation (`selfHeal: true`, `prune: true`), and a Trivy container vulnerability gate.
+---
 
-## 1. Architectural Problem & Solution
-- **Eliminating Environment Drift:** Instead of duplicating raw Kubernetes manifests across `dev` and `prod`, a single Helm chart (`charts/order-service`) locks non-root security invariants (`UID 10001`, `readOnlyRootFilesystem: true`, `drop: ["ALL"]`, `maxUnavailable: 0`) in templates while isolating sizing overrides in `values-dev.yaml` and `values-prod.yaml`.
-- **Declarative GitOps Reconciliation (`argocd/application-prod.yaml`):** ArgoCD continuously monitors `origin/main`. Any manual `kubectl edit` drift in the cluster is automatically reverted (`selfHeal: true`), and deleted resources are cleaned up (`prune: true`).
-- **Supply-Chain Security Gate (`security/trivy-scan.sh`):** Blocks images containing `HIGH` or `CRITICAL` vulnerabilities prior to promotion.
+## 1. Project Overview
 
-## 2. GitOps Reconciliation & Promotion Pipeline
+Managing raw Kubernetes manifests across multiple environments quickly becomes repetitive and error-prone as replica counts, image tags, and service parameters diverge. Packaging workloads as a Helm chart (`chart/Chart.yaml`) with environment value files (`chart/values.yaml`, `chart/values-prod.yaml`) enables declarative GitOps rollouts and clean environment overrides.
 
-```text
-  Git Push (main) ---> [CI Hygiene & Trivy CVE Gate]
-                             |
-                             v
-                 +-----------------------+
-                 | ArgoCD Controller     |
-                 | (selfHeal + prune)    |
-                 +-----------------------+
-                    /                 \
-     (values-dev.yaml)               (values-prod.yaml)
-            v                                 v
-  [Dev: 1 Replica, HPA Off]       [Prod: 3 Replicas, HPA 3-10]
-```
+---
 
-## 3. Environment Configuration Matrix
+## 2. System Architecture & Design Decisions
 
-| Parameter | `values-dev.yaml` | `values-prod.yaml` | Operational Purpose |
-| :--- | :--- | :--- | :--- |
-| `replicaCount` | `1` | `3` | Minimizes dev footprint; guarantees multi-pod HA in prod. |
-| `autoscaling.enabled` | `false` | `true` (`3`-`10`) | Prevents dev pod churn; absorbs production traffic spikes. |
-| `securityContext` | Locked in template | Locked in template | Prevents environment overrides from disabling container hardening. |
+| Component | Path | Purpose & Trade-off |
+| :--- | :--- | :--- |
+| Chart Metadata | `chart/Chart.yaml` | Defines chart version, application version, and type (`application`) for consistent release tracking. |
+| Base & Prod Values | `chart/values.yaml`, `chart/values-prod.yaml` | Keeps lightweight defaults in `values.yaml` and scales `replicaCount: 3` in `values-prod.yaml` for higher production availability. |
+| Verification Gate | `scripts/verify.sh` | Validates Helm chart files, production replica invariants, and required documentation. |
 
-## 4. Operational Runbook
+---
+
+## 3. Operational Runbook & Troubleshooting
 
 ```bash
-# 1. Verify GitOps manifests, Helm templates, and security controls
-./scripts/verify.sh
-
-# 2. Run container vulnerability scan gate
-./security/trivy-scan.sh order-service:1.1.0
-
-# 3. Register ArgoCD Application in cluster
-kubectl apply -f argocd/application-prod.yaml
+bash projects/10-gitops-helm-platform/scripts/verify.sh
 ```
+
+* **Production replica count drift:** Compare `chart/values-prod.yaml` (`replicaCount: 3`) against live cluster state before syncing GitOps releases.
+* **Chart lint/template issues:** If `helm` is installed locally, run `helm lint chart` and `helm template platform-release chart -f chart/values-prod.yaml` to inspect rendered manifests.
