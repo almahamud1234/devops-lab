@@ -29,3 +29,4 @@ A structured, hands-on portfolio repository of 13 production-inspired infrastruc
 ```bash
 ./security/check-hygiene.sh && for d in projects/*; do [ -f "$d/scripts/verify.sh" ] && bash "$d/scripts/verify.sh"; done
 ```
+| 13 | `13-ai-document-classification-agent` | GDPR-aware PII redaction, bilingual document classification & queue routing |
