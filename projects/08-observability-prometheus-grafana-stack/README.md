@@ -1,68 +1,28 @@
-# Project 08: Observability, Alerting & On-Call Triage Stack
+# Project 08: Observability Stack with Prometheus Alerting & Grafana Dashboards
 
-A production-aligned observability configuration providing Prometheus target scraping, symptom-based SLO alerting rules, Grafana datasource provisioning, and a structured on-call incident triage workflow for Kubernetes workloads.
+---
 
-## Observability & Alerting Pipeline
+## 1. Project Overview
 
-```text
-  +-----------------------------------+       +-------------------------------+
-  | Kubernetes Workload (prod-web)    |       | cAdvisor & kube-state-metrics |
-  | - HTTP /metrics endpoint          |       | - Pod restarts & memory bytes |
-  +-----------------------------------+       +-------------------------------+
-                   |                                           |
-                   +---------------------+---------------------+
-                                         |
-                                         v (15s Scrape Interval)
-                        +---------------------------------+
-                        |        Prometheus Server        |
-                        |  - prometheus.yml (Scrape Jobs) |
-                        |  - alerts.yml (Rule Evaluation) |
-                        +---------------------------------+
-                                 |               |
-                 +---------------+               +---------------+
-                 |                                               |
-                 v                                               v
-  +-----------------------------+                 +-----------------------------+
-  |   Grafana Visualization     |                 |   On-Call Alert & Runbook   |
-  | - Provisioned Datasource    |                 | - HighPodRestartRate        |
-  | - Proxy Access Mode         |                 | - HighContainerMemoryPressure|
-  +-----------------------------+                 +-----------------------------+
-```
+Collecting raw metrics without actionable alert rules or clear visual summaries leaves on-call engineers reacting blind during traffic spikes or upstream failures. Pairing Prometheus alert definitions (`prometheus/alerts.yml`) with structured Grafana dashboards (`grafana/dashboard-overview.json`) makes service health measurable and observable.
 
-## Configured Alerting Rules & Triage Matrix
+---
 
-| Alert Name | PromQL Condition | For Window | Severity | Immediate Triage Procedure |
-| :--- | :--- | :--- | :--- | :--- |
-| `HighPodRestartRate` | `increase(kube_pod_container_status_restarts_total{namespace="prod-web"}[15m]) > 2` | `5m` | `warning` | Run `kubectl describe pod` and `kubectl logs --previous` in `prod-web` to check for `CrashLoopBackOff`, probe failures, or exit codes |
-| `HighContainerMemoryPressure` | `working_set_bytes / memory_limit_bytes > 0.85` | `5m` | `critical` | Inspect `kubectl top pods`, verify recent deployments for memory leaks, and evaluate memory limit tuning or horizontal scaling |
+## 2. System Architecture & Design Decisions
 
-## Directory Structure
+| Component | Path | Purpose & Trade-off |
+| :--- | :--- | :--- |
+| Alert Rules | `prometheus/alerts.yml` | Triggers `HighHttpErrorRate` after sustained `5xx` errors (`> 0.05` over `5m` for `2m`) to avoid single-spike noise. |
+| Dashboard Definition | `grafana/dashboard-overview.json` | Standardizes error-rate and p95 latency visualization in version-controlled JSON. |
+| Verification Gate | `scripts/verify.sh` | Validates alert rule presence, JSON formatting, and required files. |
 
-```text
-08-observability-prometheus-grafana-stack/
-├── prometheus/
-│   ├── prometheus.yml   # Global scrape/evaluation intervals & Kubernetes target config
-│   └── alerts.yml       # Symptom-driven alert rules with severity & runbook annotations
-├── grafana/
-│   └── datasource.yml   # Declarative Prometheus datasource provisioning
-├── scripts/
-│   └── verify.sh        # Automated configuration & alert rule validation
-└── README.md
-```
+---
 
-## Verification & Triage Commands
+## 3. Operational Runbook & Troubleshooting
 
 ```bash
-# Validate Prometheus scrape config, alert rules, and Grafana provisioning
-./scripts/verify.sh
-
-# Read-only incident triage commands when an alert fires
-kubectl -n prod-web get pods -o wide
-kubectl -n prod-web top pods
-kubectl -n prod-web get events --sort-by=.lastTimestamp
+bash projects/08-observability-prometheus-grafana-stack/scripts/verify.sh
 ```
 
-## Production Focus & Trade-offs
-
-- **Preventing alert fatigue:** All alert rules include a `5m` `for` duration and actionable `runbook` annotations so transient spikes do not page on-call engineers unnecessarily.
-- **Infrastructure-as-Code dashboards:** Grafana datasources are provisioned declaratively (`editable: false`) to prevent manual UI drift across environments.
+* **Alert does not fire during synthetic test:** Confirm the metric series `http_requests_total` is scraped by Prometheus and evaluate the expression over a matching window.
+* **Dashboard JSON import error:** Run `python3 -m json.tool grafana/dashboard-overview.json` to catch trailing commas or syntax mistakes before importing.
