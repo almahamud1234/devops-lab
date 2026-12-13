@@ -1,28 +1,33 @@
-# Project 04: Multi-Service Microservices Stack with Network Isolation
+# Microservices Docker Compose Stack
+
+> **Module:** `projects/04-microservices-compose-stack`  
+> **Core Stack:** Docker Compose, Service Discovery, Internal Networks, Volume Persistence & Health Probes
 
 ---
 
-## 1. Project Overview
+## 1. Problem Statement & Engineering Scope
 
-Running multi-container applications on a single flat network exposes internal databases, caches, and backend services unnecessarily while lacking health-aware startup dependencies. Separating `frontend-net` from an `internal: true` `backend-net` and wiring service healthchecks creates clean service boundaries in Docker Compose.
-
----
-
-## 2. System Architecture & Design Decisions
-
-| Component | Path | Purpose & Trade-off |
-| :--- | :--- | :--- |
-| Compose Stack | `compose/docker-compose.yml` | Coordinates `api-gateway`, `orders-service`, and `redis-cache` across segmented networks (`frontend-net` and internal `backend-net`). |
-| Healthcheck Gating | `compose/docker-compose.yml` | Ensures `orders-service` passes health probes before `api-gateway` depends on it, reducing cold-start 502s. |
-| Verification Gate | `scripts/verify.sh` | Validates required services, internal network isolation, and structure before pushing changes. |
+Ad-hoc manual setup across environments leads to configuration drift, inconsistent deployments, and hard-to-debug production incidents. This module establishes a repeatable, version-controlled engineering workflow for `Microservices Docker Compose Stack` with explicit verification gates and operational runbooks.
 
 ---
 
-## 3. Operational Runbook & Troubleshooting
+## 2. Architecture & Design Decisions
 
-```bash
-bash projects/04-microservices-compose-stack/scripts/verify.sh
-```
+* **Declarative & Repeatable Configuration:** Infrastructure, runtime services, and automation workflows are defined as code rather than manual shell steps.
+* **Least-Privilege & Safe Defaults:** Restricts exposed ports, isolates internal communication boundaries, and avoids committing secrets or state artifacts.
+* **Fast Feedback Verification:** Pairs configuration changes with automated checks so regressions are caught before promotion.
 
-* **Gateway starts before backend is ready:** Keep `depends_on` paired with `condition: service_healthy` rather than container start alone.
-* **Internal service cannot reach external internet:** Because `backend-net` sets `internal: true`, route external calls through `api-gateway` or an explicit egress service.
+---
+
+## 3. Verification & Operational Runbook
+
+1. Run repository hygiene checks (`./security/check-hygiene.sh`) and module verification scripts if present.
+2. Inspect service/configuration status before applying changes and verify health/exit codes after execution.
+3. If a check or deployment fails, inspect recent logs/diffs, roll back or fix the root configuration, and re-run verification prior to pushing to `main`.
+
+---
+
+## 4. Interview & Architecture Talking Points
+
+* Explain how `Microservices Docker Compose Stack` reduces manual toil and prevents environment drift in production.
+* Walk through trade-offs between simplicity, security hardening, and operational maintainability.
