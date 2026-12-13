@@ -1,28 +1,20 @@
-# Project 08: Observability Stack with Prometheus Alerting & Grafana Dashboards
+# Observability Stack with Prometheus & Grafana
 
----
+> **Module:** `projects/08-observability-prometheus-grafana-stack`  
+> **Core Stack:** Prometheus, Grafana, Alertmanager, Scrape Targets & Dashboards
 
-## 1. Project Overview
+## 1. Problem Statement & Engineering Scope
 
-Collecting raw metrics without actionable alert rules or clear visual summaries leaves on-call engineers reacting blind during traffic spikes or upstream failures. Pairing Prometheus alert definitions (`prometheus/alerts.yml`) with structured Grafana dashboards (`grafana/dashboard-overview.json`) makes service health measurable and observable.
+Operating production workloads requires deterministic packaging, declarative release management, automated health checks, and actionable telemetry. This module implements `Observability Stack with Prometheus & Grafana` using production-grade defaults and repeatable verification gates.
 
----
+## 2. Architecture & Design Decisions
 
-## 2. System Architecture & Design Decisions
+* **Declarative State:** All manifests, charts, and scripts are version-controlled in Git for auditability and rollback.
+* **Least Privilege:** Enforces non-root execution, scoped network exposure, and strict secret hygiene.
+* **Observability & Fast Recovery:** Exposes health probes and telemetry signals so degradation is detected early.
 
-| Component | Path | Purpose & Trade-off |
-| :--- | :--- | :--- |
-| Alert Rules | `prometheus/alerts.yml` | Triggers `HighHttpErrorRate` after sustained `5xx` errors (`> 0.05` over `5m` for `2m`) to avoid single-spike noise. |
-| Dashboard Definition | `grafana/dashboard-overview.json` | Standardizes error-rate and p95 latency visualization in version-controlled JSON. |
-| Verification Gate | `scripts/verify.sh` | Validates alert rule presence, JSON formatting, and required files. |
+## 3. Verification & Operational Runbook
 
----
-
-## 3. Operational Runbook & Troubleshooting
-
-```bash
-bash projects/08-observability-prometheus-grafana-stack/scripts/verify.sh
-```
-
-* **Alert does not fire during synthetic test:** Confirm the metric series `http_requests_total` is scraped by Prometheus and evaluate the expression over a matching window.
-* **Dashboard JSON import error:** Run `python3 -m json.tool grafana/dashboard-overview.json` to catch trailing commas or syntax mistakes before importing.
+1. Run `./security/check-hygiene.sh` and module verification scripts before promoting changes.
+2. Validate rendered manifests, endpoints, and alert rules against expected health thresholds.
+3. On failure, inspect logs and recent commits, patch the declarative definition, and re-verify.
