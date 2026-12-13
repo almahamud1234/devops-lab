@@ -1,28 +1,33 @@
-# Project 02: Multi-Environment Terraform Infrastructure & State Hygiene
+# Terraform Multi-Environment Infrastructure
+
+> **Module:** `projects/02-terraform-multi-env-infra`  
+> **Core Stack:** Terraform, Modular IaC, Dev/Staging/Prod State Isolation & Drift Prevention
 
 ---
 
-## 1. Project Overview
+## 1. Problem Statement & Engineering Scope
 
-Duplicating Terraform configurations across `dev` and `prod` leads to inconsistent CIDR allocations, mismatched resource settings, and accidental production changes. Separating reusable network modules (`modules/network/main.tf`) from environment parameter sets (`envs/dev.tfvars`, `envs/prod.tfvars`) keeps infrastructure predictable and auditable.
-
----
-
-## 2. System Architecture & Design Decisions
-
-| Component | Path | Purpose & Trade-off |
-| :--- | :--- | :--- |
-| Network Module | `modules/network/main.tf` | Centralizes CIDR and subnet count validation so every environment shares one structural contract. |
-| Dev / Prod Profiles | `envs/dev.tfvars`, `envs/prod.tfvars` | Isolates `10.10.0.0/16` (`dev`) from `10.20.0.0/16` (`prod`) with explicit subnet expansion for production redundancy. |
-| Verification Gate | `scripts/verify.sh` | Checks module presence, CIDR invariants, and ensures no `.tfstate` files are tracked inside the repo. |
+Ad-hoc manual setup across environments leads to configuration drift, inconsistent deployments, and hard-to-debug production incidents. This module establishes a repeatable, version-controlled engineering workflow for `Terraform Multi-Environment Infrastructure` with explicit verification gates and operational runbooks.
 
 ---
 
-## 3. Operational Runbook & Troubleshooting
+## 2. Architecture & Design Decisions
 
-```bash
-bash projects/02-terraform-multi-env-infra/scripts/verify.sh
-```
+* **Declarative & Repeatable Configuration:** Infrastructure, runtime services, and automation workflows are defined as code rather than manual shell steps.
+* **Least-Privilege & Safe Defaults:** Restricts exposed ports, isolates internal communication boundaries, and avoids committing secrets or state artifacts.
+* **Fast Feedback Verification:** Pairs configuration changes with automated checks so regressions are caught before promotion.
 
-* **CIDR overlap between environments:** Assign distinct non-overlapping CIDR blocks per environment (`10.10.0.0/16` vs `10.20.0.0/16`) before peering or transit routing.
-* **State file hygiene failure:** Ensure `.tfstate` and `.tfstate.backup` remain ignored in `.gitignore` and stored in remote encrypted backend storage.
+---
+
+## 3. Verification & Operational Runbook
+
+1. Run repository hygiene checks (`./security/check-hygiene.sh`) and module verification scripts if present.
+2. Inspect service/configuration status before applying changes and verify health/exit codes after execution.
+3. If a check or deployment fails, inspect recent logs/diffs, roll back or fix the root configuration, and re-run verification prior to pushing to `main`.
+
+---
+
+## 4. Interview & Architecture Talking Points
+
+* Explain how `Terraform Multi-Environment Infrastructure` reduces manual toil and prevents environment drift in production.
+* Walk through trade-offs between simplicity, security hardening, and operational maintainability.
