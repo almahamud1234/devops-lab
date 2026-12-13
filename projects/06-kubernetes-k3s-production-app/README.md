@@ -1,28 +1,20 @@
-# Project 06: Kubernetes / K3s Production Workload, Probes & Ingress
+# Kubernetes (k3s) Production Application Stack
 
----
+> **Module:** `projects/06-kubernetes-k3s-production-app`  
+> **Core Stack:** Kubernetes, k3s, Deployments, Services, Ingress, ConfigMaps & Probes
 
-## 1. Project Overview
+## 1. Problem Statement & Engineering Scope
 
-Deploying containers to Kubernetes or K3s without resource requests/limits, readiness probes, and structured Service/Ingress routing risks noisy-neighbor contention and premature traffic routing to unready pods. This project defines a baseline production deployment (`k8s/deployment.yaml`) and traffic exposure (`k8s/service-ingress.yaml`) with automated invariant checks.
+Operating production workloads requires deterministic packaging, declarative release management, automated health checks, and actionable telemetry. This module implements `Kubernetes (k3s) Production Application Stack` using production-grade defaults and repeatable verification gates.
 
----
+## 2. Architecture & Design Decisions
 
-## 2. System Architecture & Design Decisions
+* **Declarative State:** All manifests, charts, and scripts are version-controlled in Git for auditability and rollback.
+* **Least Privilege:** Enforces non-root execution, scoped network exposure, and strict secret hygiene.
+* **Observability & Fast Recovery:** Exposes health probes and telemetry signals so degradation is detected early.
 
-| Component | Path | Purpose & Trade-off |
-| :--- | :--- | :--- |
-| Production Deployment | `k8s/deployment.yaml` | Configures `2` replicas, CPU/memory requests and limits, and HTTP readiness probes to gate traffic safely. |
-| Service & Ingress | `k8s/service-ingress.yaml` | Decouples pod IPs behind a stable `Service` and routes HTTP traffic via `Ingress`. |
-| Verification Gate | `scripts/verify.sh` | Checks probe definitions, resource limits, Ingress manifests, and overall structure. |
+## 3. Verification & Operational Runbook
 
----
-
-## 3. Operational Runbook & Troubleshooting
-
-```bash
-bash projects/06-kubernetes-k3s-production-app/scripts/verify.sh
-```
-
-* **Pod stuck in `Pending`:** Check node CPU/memory capacity and `kubectl describe pod` events against requested resources.
-* **Pod restarts with `OOMKilled`:** Review actual memory usage and tune container memory limits rather than leaving limits unbounded.
+1. Run `./security/check-hygiene.sh` and module verification scripts before promoting changes.
+2. Validate rendered manifests, endpoints, and alert rules against expected health thresholds.
+3. On failure, inspect logs and recent commits, patch the declarative definition, and re-verify.
