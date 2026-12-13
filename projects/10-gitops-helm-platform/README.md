@@ -1,20 +1,27 @@
 # GitOps & Helm Multi-Environment Delivery Platform
 
 > **Module:** `projects/10-gitops-helm-platform`  
-> **Core Stack:** Helm Charts, GitOps Sync, Values Overrides & Drift Reconciliation
+> **Core Stack:** Helm Charts, Environment Values, GitOps Sync & Drift Control
 
-## 1. Problem Statement & Engineering Scope
+## 1. Overview & Problem Statement
 
-Operating production workloads requires deterministic packaging, declarative release management, automated health checks, and actionable telemetry. This module implements `GitOps & Helm Multi-Environment Delivery Platform` using production-grade defaults and repeatable verification gates.
+Operating reliable services requires deterministic packaging, automated checks, clear telemetry, and safe recovery paths. This module implements `GitOps & Helm Multi-Environment Delivery Platform` with declarative state, verification gates, and operational runbooks.
 
-## 2. Architecture & Design Decisions
+## 2. Architecture Diagram
 
-* **Declarative State:** All manifests, charts, and scripts are version-controlled in Git for auditability and rollback.
-* **Least Privilege:** Enforces non-root execution, scoped network exposure, and strict secret hygiene.
-* **Observability & Fast Recovery:** Exposes health probes and telemetry signals so degradation is detected early.
+```mermaid
+flowchart LR
+    Git["Git + Helm Values"] --> Sync["GitOps Sync"] --> Dev["dev"] & Prod["prod"]
+```
 
-## 3. Verification & Operational Runbook
+## 3. Design Decisions & Trade-offs
 
-1. Run `./security/check-hygiene.sh` and module verification scripts before promoting changes.
-2. Validate rendered manifests, endpoints, and alert rules against expected health thresholds.
-3. On failure, inspect logs and recent commits, patch the declarative definition, and re-verify.
+* **Declarative & Auditable:** Tracks manifests, values, rules, and scripts in Git for repeatable rollouts and rollbacks.
+* **Guardrails & Least Privilege:** Enforces bounded access, clean configuration separation, and security hygiene checks.
+* **Trade-off:** Adds structured configuration and verification steps upfront, traded for lower incident risk and faster recovery.
+
+## 4. Verification & Operational Runbook
+
+1. Run `./security/check-hygiene.sh` and validate configurations, manifests, or scripts before applying changes.
+2. Confirm service health, metrics/probes, or expected reconciliation output after execution.
+3. On failure, inspect logs, recent commits, and health checks, patch the root configuration, and re-verify.
