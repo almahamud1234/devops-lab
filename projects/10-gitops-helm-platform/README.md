@@ -1,28 +1,20 @@
-# Project 10: GitOps & Helm Multi-Environment Packaging Platform
+# GitOps & Helm Multi-Environment Delivery Platform
 
----
+> **Module:** `projects/10-gitops-helm-platform`  
+> **Core Stack:** Helm Charts, GitOps Sync, Values Overrides & Drift Reconciliation
 
-## 1. Project Overview
+## 1. Problem Statement & Engineering Scope
 
-Managing raw Kubernetes manifests across multiple environments quickly becomes repetitive and error-prone as replica counts, image tags, and service parameters diverge. Packaging workloads as a Helm chart (`chart/Chart.yaml`) with environment value files (`chart/values.yaml`, `chart/values-prod.yaml`) enables declarative GitOps rollouts and clean environment overrides.
+Operating production workloads requires deterministic packaging, declarative release management, automated health checks, and actionable telemetry. This module implements `GitOps & Helm Multi-Environment Delivery Platform` using production-grade defaults and repeatable verification gates.
 
----
+## 2. Architecture & Design Decisions
 
-## 2. System Architecture & Design Decisions
+* **Declarative State:** All manifests, charts, and scripts are version-controlled in Git for auditability and rollback.
+* **Least Privilege:** Enforces non-root execution, scoped network exposure, and strict secret hygiene.
+* **Observability & Fast Recovery:** Exposes health probes and telemetry signals so degradation is detected early.
 
-| Component | Path | Purpose & Trade-off |
-| :--- | :--- | :--- |
-| Chart Metadata | `chart/Chart.yaml` | Defines chart version, application version, and type (`application`) for consistent release tracking. |
-| Base & Prod Values | `chart/values.yaml`, `chart/values-prod.yaml` | Keeps lightweight defaults in `values.yaml` and scales `replicaCount: 3` in `values-prod.yaml` for higher production availability. |
-| Verification Gate | `scripts/verify.sh` | Validates Helm chart files, production replica invariants, and required documentation. |
+## 3. Verification & Operational Runbook
 
----
-
-## 3. Operational Runbook & Troubleshooting
-
-```bash
-bash projects/10-gitops-helm-platform/scripts/verify.sh
-```
-
-* **Production replica count drift:** Compare `chart/values-prod.yaml` (`replicaCount: 3`) against live cluster state before syncing GitOps releases.
-* **Chart lint/template issues:** If `helm` is installed locally, run `helm lint chart` and `helm template platform-release chart -f chart/values-prod.yaml` to inspect rendered manifests.
+1. Run `./security/check-hygiene.sh` and module verification scripts before promoting changes.
+2. Validate rendered manifests, endpoints, and alert rules against expected health thresholds.
+3. On failure, inspect logs and recent commits, patch the declarative definition, and re-verify.
