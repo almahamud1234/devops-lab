@@ -1,30 +1,33 @@
-# Project 01: Enterprise Production Web Platform & Reverse-Proxy Hardening
+# Production Web Platform & Reverse Proxy
+
+> **Module:** `projects/01-production-web-platform`  
+> **Core Stack:** Nginx, Docker, TLS/HTTP Routing, Security Headers & Health Checks
 
 ---
 
-## 1. Project Overview
+## 1. Problem Statement & Engineering Scope
 
-A production web platform requires more than serving static pages or forwarding requests to a single container. Without hardened reverse-proxy headers, upstream health tracking, connection pooling, and repeatable smoke verification, edge proxies leak server version metadata or route traffic to degraded backends.
-
-This project structures a production web serving layer with modular Nginx snippets (`nginx/security-headers.conf`, `nginx/upstream.conf`) and automated verification scripts (`scripts/smoke-test.sh`, `scripts/verify.sh`) alongside existing project files.
+Ad-hoc manual setup across environments leads to configuration drift, inconsistent deployments, and hard-to-debug production incidents. This module establishes a repeatable, version-controlled engineering workflow for `Production Web Platform & Reverse Proxy` with explicit verification gates and operational runbooks.
 
 ---
 
-## 2. System Architecture & Design Decisions
+## 2. Architecture & Design Decisions
 
-| Component | Path | Purpose & Trade-off |
-| :--- | :--- | :--- |
-| Security Headers | `nginx/security-headers.conf` | Disables `server_tokens` and enforces `nosniff`, `SAMEORIGIN`, and `strict-origin-when-cross-origin` to reduce browser-side attack surface. |
-| Upstream Pool | `nginx/upstream.conf` | Configures `keepalive 32` and `max_fails=3 fail_timeout=15s` to reuse connections and eject unhealthy upstreams quickly. |
-| Smoke & Verify Gate | `scripts/smoke-test.sh`, `scripts/verify.sh` | Validates critical proxy/security invariants before committing or deploying changes. |
+* **Declarative & Repeatable Configuration:** Infrastructure, runtime services, and automation workflows are defined as code rather than manual shell steps.
+* **Least-Privilege & Safe Defaults:** Restricts exposed ports, isolates internal communication boundaries, and avoids committing secrets or state artifacts.
+* **Fast Feedback Verification:** Pairs configuration changes with automated checks so regressions are caught before promotion.
 
 ---
 
-## 3. Operational Runbook & Troubleshooting
+## 3. Verification & Operational Runbook
 
-```bash
-bash projects/01-production-web-platform/scripts/verify.sh
-```
+1. Run repository hygiene checks (`./security/check-hygiene.sh`) and module verification scripts if present.
+2. Inspect service/configuration status before applying changes and verify health/exit codes after execution.
+3. If a check or deployment fails, inspect recent logs/diffs, roll back or fix the root configuration, and re-run verification prior to pushing to `main`.
 
-* **Upstream 502/504 errors:** Verify backend service ports (`8080`), container health status, and `fail_timeout` thresholds in `nginx/upstream.conf`.
-* **Missing security headers on responses:** Confirm `include nginx/security-headers.conf;` is placed in the active `server` / `location` block and reload Nginx.
+---
+
+## 4. Interview & Architecture Talking Points
+
+* Explain how `Production Web Platform & Reverse Proxy` reduces manual toil and prevents environment drift in production.
+* Walk through trade-offs between simplicity, security hardening, and operational maintainability.
