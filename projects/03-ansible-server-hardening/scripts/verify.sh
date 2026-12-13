@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-BASE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-test -f "$BASE_DIR/inventory/hosts.ini"
-test -f "$BASE_DIR/site.yml"
-test -f "$BASE_DIR/roles/base_hardening/vars/main.yml"
-test -f "$BASE_DIR/roles/base_hardening/tasks/main.yml"
-test -f "$BASE_DIR/roles/base_hardening/templates/sshd_hardening.conf.j2"
-test -f "$BASE_DIR/roles/base_hardening/handlers/main.yml"
-grep -q "PermitRootLogin" "$BASE_DIR/roles/base_hardening/templates/sshd_hardening.conf.j2"
-echo "[OK] Project 03 Ansible role, inventory, template, and handlers verified."
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "${ROOT_DIR}"
+test -f README.md
+test -f roles/ssh-hardening/tasks/main.yml
+test -f inventory/hosts.ini
+grep -q "PermitRootLogin no" roles/ssh-hardening/tasks/main.yml
+grep -q "PasswordAuthentication no" roles/ssh-hardening/tasks/main.yml
+grep -q "\[prod\]" inventory/hosts.ini
+echo "[OK] Project 03 Ansible server hardening architecture verified."

@@ -1,74 +1,28 @@
-# Project 03: Automated Linux Server Hardening & Provisioning (Ansible)
+# Project 03: Enterprise Linux Server Hardening with Ansible
 
-## 1. Overview & Problem Statement
-Manual Linux server configuration causes drift and inconsistent SSH security policies. This project implements an idempotent Ansible role (`roles/base_hardening/`) with variable assertions, a Jinja2 SSH hardening template, and change-triggered handlers.
+---
 
-## 2. System Architecture & Components
-- **Inventory & Playbook (`inventory/hosts.ini`, `site.yml`):** Targets `web_servers` and runs `base_hardening`.
-- **Role `base_hardening`:**
-  - `vars/main.yml`: Defines SSH port, root login policy, timezone, and baseline packages.
-  - `tasks/main.yml`: Runs `assert` checks, renders `sshd_hardening.conf.j2`, and writes `/tmp/hardening_summary.txt`.
-  - `templates/sshd_hardening.conf.j2`: Applies hardened SSH directives.
-  - `handlers/main.yml`: Triggered only when configuration files change.
+## 1. Project Overview
 
-## 3. System Architecture Diagram
-```
-[site.yml + inventory/hosts.ini] ---> [roles/base_hardening/]
-                                         |---> vars/main.yml
-                                         |---> tasks/main.yml (assert + template)
-                                         |---> templates/sshd_hardening.conf.j2
-                                         +---> handlers/main.yml (on change)
-                                                     |
-                                                     v
-                                          [Target Linux Host]
-```
+Fresh Linux servers left with default SSH or permissive access settings quickly become high-value targets for automated brute-force and privilege-escalation attacks. Codifying server hardening into reusable Ansible roles (`roles/ssh-hardening/tasks/main.yml`) and environment inventories (`inventory/hosts.ini`) makes security baselines repeatable and auditable across staging and production nodes.
 
-## 4. Execution Flowchart
-```
-[Run Playbook] ---> [Assert Vars] --Fail--> [Stop]
-                          |
-                        Pass
-                          v
-                 [Render SSH Template] ---> (Changed?) --Yes--> [Notify Handler]
-                          |                                           |
-                        No <------------------------------------------+
-                          v
-                 [Write Audit Summary] ---> [Recap: failed=0]
-```
+---
 
-## 5. Directory Structure
-```
-03-ansible-server-hardening/
-├── README.md
-├── site.yml
-├── inventory/hosts.ini
-├── roles/base_hardening/
-│   ├── vars/main.yml
-│   ├── tasks/main.yml
-│   ├── templates/sshd_hardening.conf.j2
-│   └── handlers/main.yml
-└── scripts/verify.sh
-```
+## 2. System Architecture & Design Decisions
 
-## 6. Key Role Variables
-| Variable | Default | Purpose |
+| Component | Path | Purpose & Trade-off |
 | :--- | :--- | :--- |
-| `hardening_ssh_port` | `22` | SSH daemon port |
-| `hardening_allow_root_login` | `"no"` | Disables direct root SSH login |
-| `hardening_timezone` | `"Europe/Berlin"` | Sets system timezone |
+| SSH Hardening Role | `roles/ssh-hardening/tasks/main.yml` | Disables `PermitRootLogin` and `PasswordAuthentication` with `sshd -t` validation before applying changes. |
+| Host Inventory | `inventory/hosts.ini` | Separates `staging` from multi-node `prod` so rollouts can be validated on staging first. |
+| Verification Gate | `scripts/verify.sh` | Verifies role invariants, inventory structure, and required documentation before merging. |
 
-## 7. Verification & Quickstart
+---
+
+## 3. Operational Runbook & Troubleshooting
+
 ```bash
-./scripts/verify.sh
-ansible-playbook -i inventory/hosts.ini site.yml --syntax-check
-ansible-playbook -i inventory/hosts.ini site.yml --check --diff
+bash projects/03-ansible-server-hardening/scripts/verify.sh
 ```
 
-## 8. Troubleshooting & Interview Notes
-- **Avoid SSH Lockout:** Test with `--check --diff` and verify key auth before disabling password login.
-- **Idempotency:** Repeat runs report `changed=0` when no configuration drift exists.
-
-## Production Focus & Trade-offs
-
-- **Idempotency first:** Re-running playbooks/tasks converges host state safely without duplicating firewall rules or breaking active services.
-- **Least-privilege baseline:** Hardens SSH/OS defaults and verifies service health before declaring convergence complete.
+* **Locked out after disabling password auth:** Always confirm SSH public-key authentication (`~/.ssh/authorized_keys`) works from a separate session before enforcing `PasswordAuthentication no`.
+* **`sshd -t` validation fails:** Fix syntax issues in `sshd_config` before restarting `ssh`/`sshd` so the daemon never reloads into a broken state.
