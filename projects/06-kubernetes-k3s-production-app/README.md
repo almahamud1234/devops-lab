@@ -1,70 +1,28 @@
-# Project 06: Hardened Production Kubernetes Application (`k3s`)
+# Project 06: Kubernetes / K3s Production Workload, Probes & Ingress
 
-A defense-in-depth Kubernetes deployment architecture engineered for lightweight `k3s` clusters and production-equivalent security baselines. This module demonstrates zero-downtime rolling deployments, strict non-root container execution, resource governance, horizontal autoscaling, and default-deny network egress isolation.
+---
 
-## System Architecture & Traffic Flow
+## 1. Project Overview
 
-```text
-                   +----------------------------------------------------+
-                   |              Namespace: prod-web                   |
-                   |                                                    |
-  Client Traffic --+--> [Service: web-app-svc :80 -> targetPort :8080]  |
-                   |             |                                      |
-                   |             v                                      |
-                   |    +----------------------------------------+      |
-                   |    | Deployment: web-app (RollingUpdate)    |      |
-                   |    |   maxUnavailable: 0 | maxSurge: 1        |      |
-                   |    |   +----------------------------------+ |      |
-                   |    |   | Container: nginx-unprivileged    | |      |
-                   |    |   | - Non-Root (UID 101)             | |      |
-                   |    |   | - Capabilities Dropped: ALL      | |      |
-                   |    |   | - Readiness & Liveness Probes    | |      |
-                   |    |   | - CPU/Memory Requests & Limits   | |      |
-                   |    |   +----------------------------------+ |      |
-                   |    +----------------------------------------+      |
-                   |             ^                        |             |
-                   |             |                        v             |
-                   |    [HorizontalPodAutoscaler]   [NetworkPolicy]     |
-                   |     (2 to 5 Replicas @ 70%)    (Egress: UDP :53)   |
-                   +----------------------------------------------------+
-```
+Deploying containers to Kubernetes or K3s without resource requests/limits, readiness probes, and structured Service/Ingress routing risks noisy-neighbor contention and premature traffic routing to unready pods. This project defines a baseline production deployment (`k8s/deployment.yaml`) and traffic exposure (`k8s/service-ingress.yaml`) with automated invariant checks.
 
-## Production Security & Reliability Controls
+---
 
-| Control Layer | Configuration | Security & Operational Impact |
+## 2. System Architecture & Design Decisions
+
+| Component | Path | Purpose & Trade-off |
 | :--- | :--- | :--- |
-| **Non-Root Execution** | `nginxinc/nginx-unprivileged` on port `8080` with `runAsNonRoot: true`, `runAsUser: 101` | Eliminates root privileges inside the container while Service maps external port `80` to `8080` |
-| **Privilege & Capability Hardening** | `allowPrivilegeEscalation: false`, `capabilities.drop: ["ALL"]`, `seccompProfile: RuntimeDefault` | Prevents privilege escalation and restricts kernel syscall surface |
-| **Zero-Downtime Rollouts** | `RollingUpdate` (`maxUnavailable: 0`, `maxSurge: 1`) + `readinessProbe` | Unhealthy or unready new pods never receive traffic and never terminate healthy pods |
-| **Resource Governance & Autoscaling** | Explicit CPU/Memory `requests` & `limits` + `HorizontalPodAutoscaler` (`minReplicas: 2`, `maxReplicas: 5`) | Prevents noisy-neighbor resource exhaustion and scales automatically under load |
-| **Zero-Trust Egress Isolation** | Default-deny egress `NetworkPolicy` allowing only `UDP :53` to CoreDNS | Blocks unauthorized outbound connections, reverse shells, and data exfiltration |
+| Production Deployment | `k8s/deployment.yaml` | Configures `2` replicas, CPU/memory requests and limits, and HTTP readiness probes to gate traffic safely. |
+| Service & Ingress | `k8s/service-ingress.yaml` | Decouples pod IPs behind a stable `Service` and routes HTTP traffic via `Ingress`. |
+| Verification Gate | `scripts/verify.sh` | Checks probe definitions, resource limits, Ingress manifests, and overall structure. |
 
-## Directory Structure
+---
 
-```text
-06-kubernetes-k3s-production-app/
-├── k8s/
-│   └── production-stack.yaml   # Namespace, ConfigMap, Deployment, Service, HPA, NetworkPolicy
-├── scripts/
-│   └── verify.sh               # Automated manifest validation & security control gate
-└── README.md
-```
-
-## Deployment, Verification & Rollback Workflow
+## 3. Operational Runbook & Troubleshooting
 
 ```bash
-# 1. Run static manifest & security control verification
-./scripts/verify.sh
-
-# 2. Apply stack to a running k3s / Kubernetes cluster
-kubectl apply -f k8s/production-stack.yaml
-kubectl -n prod-web rollout status deployment/web-app
-
-# 3. Instant rollback if a bad image fails readiness checks
-kubectl -n prod-web rollout undo deployment/web-app
+bash projects/06-kubernetes-k3s-production-app/scripts/verify.sh
 ```
 
-## Production Focus & Trade-offs
-
-- **Defense-in-depth over convenience:** Running unprivileged Nginx on port `8080` requires explicit Service port translation (`80 -> 8080`), which eliminates root execution without altering client behavior.
-- **Strict egress allowlisting:** Restricting outbound traffic to DNS (`UDP :53`) protects stateless web tiers against lateral movement; workloads needing external APIs must declare explicit egress peers.
+* **Pod stuck in `Pending`:** Check node CPU/memory capacity and `kubectl describe pod` events against requested resources.
+* **Pod restarts with `OOMKilled`:** Review actual memory usage and tune container memory limits rather than leaving limits unbounded.
