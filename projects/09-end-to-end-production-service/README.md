@@ -1,27 +1,20 @@
-# Project 09: End-to-End Production Service & Health/Readiness Baseline
+# End-to-End Production Service Delivery
 
----
+> **Module:** `projects/09-end-to-end-production-service`  
+> **Core Stack:** Docker, Reverse Proxy, CI/CD, Health Endpoints & Rollback Runbooks
 
-## 1. Project Overview
+## 1. Problem Statement & Engineering Scope
 
-Production services need explicit liveness (`/healthz`) and readiness (`/readyz`) endpoints plus environment metadata so orchestrators and load balancers can route traffic safely without guessing whether a process is alive or ready to serve requests. This project provides a clean reference service (`service/app.py`) with automated verification (`scripts/verify.sh`).
+Operating production workloads requires deterministic packaging, declarative release management, automated health checks, and actionable telemetry. This module implements `End-to-End Production Service Delivery` using production-grade defaults and repeatable verification gates.
 
----
+## 2. Architecture & Design Decisions
 
-## 2. System Architecture & Design Decisions
+* **Declarative State:** All manifests, charts, and scripts are version-controlled in Git for auditability and rollback.
+* **Least Privilege:** Enforces non-root execution, scoped network exposure, and strict secret hygiene.
+* **Observability & Fast Recovery:** Exposes health probes and telemetry signals so degradation is detected early.
 
-| Component | Path | Purpose & Trade-off |
-| :--- | :--- | :--- |
-| Reference HTTP Service | `service/app.py` | Exposes `/healthz`, `/readyz`, and JSON service/environment status using standard library HTTP server for zero external runtime overhead. |
-| Verification Gate | `scripts/verify.sh` | Verifies required files and compiles Python source code cleanly before commits advance. |
+## 3. Verification & Operational Runbook
 
----
-
-## 3. Operational Runbook & Troubleshooting
-
-```bash
-bash projects/09-end-to-end-production-service/scripts/verify.sh
-```
-
-* **Port already in use on startup:** Set a different `PORT` environment variable (e.g., `PORT=18080 python3 service/app.py`) when running locally alongside other services.
-* **Readiness probe fails:** Verify `SERVICE_ENV` and downstream dependencies before admitting traffic to the instance.
+1. Run `./security/check-hygiene.sh` and module verification scripts before promoting changes.
+2. Validate rendered manifests, endpoints, and alert rules against expected health thresholds.
+3. On failure, inspect logs and recent commits, patch the declarative definition, and re-verify.
