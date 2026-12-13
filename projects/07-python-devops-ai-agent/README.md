@@ -1,28 +1,20 @@
-# Project 07: Python DevOps Incident Triage Agent
+# Python DevOps & Observability AI Agent
 
----
+> **Module:** `projects/07-python-devops-ai-agent`  
+> **Core Stack:** Python 3.12, Automated Diagnostics, Log/Metric Triage & CLI Tooling
 
-## 1. Project Overview
+## 1. Problem Statement & Engineering Scope
 
-During production incidents, engineers often waste valuable minutes sorting raw error messages before identifying whether an issue points to memory exhaustion, upstream routing failures, or general operational anomalies. A deterministic triage helper (`agent/triage_agent.py`) classifies common incident signals into structured severity, category, and next-step actions while keeping external API dependencies optional.
+Operating production workloads requires deterministic packaging, declarative release management, automated health checks, and actionable telemetry. This module implements `Python DevOps & Observability AI Agent` using production-grade defaults and repeatable verification gates.
 
----
+## 2. Architecture & Design Decisions
 
-## 2. System Architecture & Design Decisions
+* **Declarative State:** All manifests, charts, and scripts are version-controlled in Git for auditability and rollback.
+* **Least Privilege:** Enforces non-root execution, scoped network exposure, and strict secret hygiene.
+* **Observability & Fast Recovery:** Exposes health probes and telemetry signals so degradation is detected early.
 
-| Component | Path | Purpose & Trade-off |
-| :--- | :--- | :--- |
-| Incident Triage Engine | `agent/triage_agent.py` | Maps raw log/alert text to structured JSON (`severity`, `category`, `action`) with zero external network calls required for baseline checks. |
-| Verification Gate | `scripts/verify.sh` | Compiles Python bytecode and tests classification behavior on sample incident inputs. |
+## 3. Verification & Operational Runbook
 
----
-
-## 3. Operational Runbook & Troubleshooting
-
-```bash
-bash projects/07-python-devops-ai-agent/scripts/verify.sh
-python3 projects/07-python-devops-ai-agent/agent/triage_agent.py "Container OOMKilled"
-```
-
-* **Ambiguous alert text defaults to `general-ops`:** Include specific error codes (`502`, `504`), kill reasons (`OOMKilled`), or component context when triaging.
-* **Python version mismatch:** Ensure `python3` (`Python 3.10+`) is available in `PATH` before running scripts.
+1. Run `./security/check-hygiene.sh` and module verification scripts before promoting changes.
+2. Validate rendered manifests, endpoints, and alert rules against expected health thresholds.
+3. On failure, inspect logs and recent commits, patch the declarative definition, and re-verify.
