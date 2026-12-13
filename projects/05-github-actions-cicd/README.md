@@ -1,27 +1,33 @@
-# Project 05: Enterprise GitHub Actions CI/CD & Quality Gates
+# GitHub Actions CI/CD Automation Pipeline
+
+> **Module:** `projects/05-github-actions-cicd`  
+> **Core Stack:** GitHub Actions, Automated Build/Test Gates, Security Hygiene & Artifact Promotion
 
 ---
 
-## 1. Project Overview
+## 1. Problem Statement & Engineering Scope
 
-Merging unverified code or skipping automated security checks on pull requests turns CI/CD into a rubber stamp rather than a release safeguard. A structured GitHub Actions workflow (`.github/workflows/ci-cd.yml`) enforces repeatable validation on both pull requests and `main` branch pushes.
-
----
-
-## 2. System Architecture & Design Decisions
-
-| Component | Path | Purpose & Trade-off |
-| :--- | :--- | :--- |
-| CI/CD Pipeline | `.github/workflows/ci-cd.yml` | Runs on `pull_request` and `main` pushes, executing repository hygiene and verification gates before changes advance. |
-| Verification Gate | `scripts/verify.sh` | Verifies workflow presence, PR triggers, and hygiene checks locally as well as in CI. |
+Ad-hoc manual setup across environments leads to configuration drift, inconsistent deployments, and hard-to-debug production incidents. This module establishes a repeatable, version-controlled engineering workflow for `GitHub Actions CI/CD Automation Pipeline` with explicit verification gates and operational runbooks.
 
 ---
 
-## 3. Operational Runbook & Troubleshooting
+## 2. Architecture & Design Decisions
 
-```bash
-bash projects/05-github-actions-cicd/scripts/verify.sh
-```
+* **Declarative & Repeatable Configuration:** Infrastructure, runtime services, and automation workflows are defined as code rather than manual shell steps.
+* **Least-Privilege & Safe Defaults:** Restricts exposed ports, isolates internal communication boundaries, and avoids committing secrets or state artifacts.
+* **Fast Feedback Verification:** Pairs configuration changes with automated checks so regressions are caught before promotion.
 
-* **Workflow fails on hygiene check:** Inspect staged/committed files for secret patterns or unprotected `.env` / state artifacts before re-running.
-* **PRs skip validation:** Keep `pull_request` and `push` triggers aligned so broken changes are caught prior to merge.
+---
+
+## 3. Verification & Operational Runbook
+
+1. Run repository hygiene checks (`./security/check-hygiene.sh`) and module verification scripts if present.
+2. Inspect service/configuration status before applying changes and verify health/exit codes after execution.
+3. If a check or deployment fails, inspect recent logs/diffs, roll back or fix the root configuration, and re-run verification prior to pushing to `main`.
+
+---
+
+## 4. Interview & Architecture Talking Points
+
+* Explain how `GitHub Actions CI/CD Automation Pipeline` reduces manual toil and prevents environment drift in production.
+* Walk through trade-offs between simplicity, security hardening, and operational maintainability.
