@@ -1,76 +1,30 @@
-# Project 01: Production-Grade Containerized Web Platform
+# Project 01: Enterprise Production Web Platform & Reverse-Proxy Hardening
 
-## 1. Overview & Problem Statement
-Exposing an application server directly to external traffic or running containers as `root` creates security and reliability risks. This project implements a hardened web platform combining an **Nginx reverse proxy**, a **non-root Python HTTP API**, **structured JSON logging**, **Prometheus metrics**, and **Kubernetes autoscaling manifests**.
+---
 
-## 2. System Architecture & Components
-- **Nginx Reverse Proxy (`nginx/nginx.conf`):** Listens on port `8080`, forwards client traffic over an internal Docker network to `api:8000`, and sets forwarding headers.
-- **Python Web API (`app/server.py`, `app/Dockerfile`):** Runs on `python:3.12-slim` as non-root `appuser` (UID `10001`). Exposes `GET /`, `GET /health`, and `GET /metrics` with JSON access logs.
-- **Kubernetes Manifests (`k8s/production-stack.yaml`):** Configures `Namespace`, `ConfigMap`, `Secret`, `Deployment` with HTTP liveness/readiness probes, `ClusterIP` `Service`, and `HorizontalPodAutoscaler` (HPA).
-- **Monitoring (`monitoring/prometheus-capstone.yml`):** Configures Prometheus scrape targets and intervals.
+## 1. Project Overview
 
-## 3. System Architecture Diagram
-```
-[Client :8080] ---> [Nginx Reverse Proxy] ---> [Docker Bridge Net] ---> [Python API :8000 (appuser)]
-                                                                             |---> GET /
-                                                                             |---> GET /health (Probes)
-                                                                             +---> GET /metrics ---> [Prometheus]
-```
+A production web platform requires more than serving static pages or forwarding requests to a single container. Without hardened reverse-proxy headers, upstream health tracking, connection pooling, and repeatable smoke verification, edge proxies leak server version metadata or route traffic to degraded backends.
 
-## 4. Request & Probe Flowchart
-```
-[HTTP Request :8080] ---> [Nginx Proxy] ---> (Valid?) --No--> [404/502 Error]
-                                |
-                               Yes
-                                v
-                        [Python API :8000]
-                          |---> /health  ---> [200 OK JSON]
-                          |---> /metrics ---> [Counter Output]
-                          +---> /        ---> [JSON Log + Payload]
-```
+This project structures a production web serving layer with modular Nginx snippets (`nginx/security-headers.conf`, `nginx/upstream.conf`) and automated verification scripts (`scripts/smoke-test.sh`, `scripts/verify.sh`) alongside existing project files.
 
-## 5. Directory Structure
-```
-01-production-web-platform/
-├── .env.example
-├── README.md
-├── docker-compose.yml
-├── app/
-│   ├── Dockerfile
-│   └── server.py
-├── nginx/
-│   └── nginx.conf
-├── k8s/
-│   └── production-stack.yaml
-├── monitoring/
-│   └── prometheus-capstone.yml
-└── scripts/
-    └── verify.sh
-```
+---
 
-## 6. Environment Variables
-| Variable | Default | Purpose |
+## 2. System Architecture & Design Decisions
+
+| Component | Path | Purpose & Trade-off |
 | :--- | :--- | :--- |
-| `APP_PORT` | `8000` | Python API listen port |
-| `PROXY_PORT` | `8080` | Nginx host port |
-| `APP_ENV` | `production` | Environment label |
-| `LOG_LEVEL` | `INFO` | Log verbosity |
+| Security Headers | `nginx/security-headers.conf` | Disables `server_tokens` and enforces `nosniff`, `SAMEORIGIN`, and `strict-origin-when-cross-origin` to reduce browser-side attack surface. |
+| Upstream Pool | `nginx/upstream.conf` | Configures `keepalive 32` and `max_fails=3 fail_timeout=15s` to reuse connections and eject unhealthy upstreams quickly. |
+| Smoke & Verify Gate | `scripts/smoke-test.sh`, `scripts/verify.sh` | Validates critical proxy/security invariants before committing or deploying changes. |
 
-## 7. Verification & Quickstart
+---
+
+## 3. Operational Runbook & Troubleshooting
+
 ```bash
-./scripts/verify.sh
-docker compose up --build -d
-curl -i http://localhost:8080/health
-curl -i http://localhost:8080/metrics
-docker compose down
+bash projects/01-production-web-platform/scripts/verify.sh
 ```
 
-## 8. Troubleshooting & Interview Notes
-- **502 Bad Gateway:** Verify `api` container is healthy on port `8000` and upstream name in `nginx/nginx.conf` matches the service name.
-- **Non-root `appuser`:** Limits privilege escalation if a container process is compromised.
-- **Liveness vs. Readiness:** Liveness restarts deadlocked containers; Readiness controls whether traffic routes to a Pod.
-
-## Production Focus & Trade-offs
-
-- **Predictable edge behavior:** Explicit upstream/static handling and verification checks prevent silent config drift.
-- **Operational readiness:** Designed to pair cleanly with reverse proxies, TLS termination, and container/Kubernetes ingress layers.
+* **Upstream 502/504 errors:** Verify backend service ports (`8080`), container health status, and `fail_timeout` thresholds in `nginx/upstream.conf`.
+* **Missing security headers on responses:** Confirm `include nginx/security-headers.conf;` is placed in the active `server` / `location` block and reload Nginx.
