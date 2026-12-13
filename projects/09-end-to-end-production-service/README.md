@@ -1,60 +1,27 @@
-# Project 09: End-to-End Production Order Microservice
+# Project 09: End-to-End Production Service & Health/Readiness Baseline
 
-A complete, production-ready microservice platform combining **Python application engineering**, **live HTTP integration tests**, **hardened non-root containerization**, **Kubernetes (`k3s`) zero-downtime deployment**, and **Prometheus observability**.
+---
 
-## End-to-End System Architecture
+## 1. Project Overview
 
-```text
-  [Client / Traffic] ---> [K8s Service: order-service :80 -> :8000]
-                                 |
-                                 v
-  +------------------------------------------------------------------+
-  | Pod: order-service (UID 10001, ReadOnlyRootFS, CapDrop ALL)      |
-  |  - GET /healthz   -> Liveness probe                              |
-  |  - GET /readyz    -> Readiness probe (drains on SIGTERM)         |
-  |  - GET /metrics   -> Prometheus counters & uptime gauges         |
-  |  - POST /orders   -> Input validation + structured JSON logs     |
-  +------------------------------------------------------------------+
-         |                                                |
-         v                                                v
-  [Prometheus Scraper :15s]                    [Egress NetworkPolicy]
-  (monitoring/prometheus-scrape.yaml)          (Default-Deny; UDP :53)
-```
+Production services need explicit liveness (`/healthz`) and readiness (`/readyz`) endpoints plus environment metadata so orchestrators and load balancers can route traffic safely without guessing whether a process is alive or ready to serve requests. This project provides a clean reference service (`service/app.py`) with automated verification (`scripts/verify.sh`).
 
-## Production Engineering Features
+---
 
-| Layer | Implementation | Operational Benefit |
+## 2. System Architecture & Design Decisions
+
+| Component | Path | Purpose & Trade-off |
 | :--- | :--- | :--- |
-| **Application & Observability** | Native Prometheus `/metrics` endpoint, `/healthz`, `/readyz`, structured JSON logs, and `SIGTERM` graceful drain | Zero-downtime pod termination and real-time request/order telemetry |
-| **Container Hardening** | Non-root user (`10001:10001`), `PYTHONDONTWRITEBYTECODE=1`, built-in Docker `HEALTHCHECK` | Minimizes container attack surface and eliminates root execution |
-| **Kubernetes Security & Resilience** | `readOnlyRootFilesystem: true`, `capabilities.drop: ["ALL"]`, `maxUnavailable: 0`, HPA (`2-6` replicas), and egress `NetworkPolicy` | Prevents filesystem tampering, enforces zero-downtime rollouts, and blocks unauthorized outbound traffic |
-| **Automated Testing** | `tests/test_service.py` spins up a live HTTP server and validates health, order creation, `422` validation errors, and Prometheus metrics | Catches regressions automatically in CI before image build or deployment |
+| Reference HTTP Service | `service/app.py` | Exposes `/healthz`, `/readyz`, and JSON service/environment status using standard library HTTP server for zero external runtime overhead. |
+| Verification Gate | `scripts/verify.sh` | Verifies required files and compiles Python source code cleanly before commits advance. |
 
-## Directory Structure
+---
 
-```text
-09-end-to-end-production-service/
-├── app/
-│   ├── __init__.py
-│   └── main.py                 # Production HTTP service with metrics, probes & SIGTERM drain
-├── tests/
-│   └── test_service.py         # Live HTTP integration tests
-├── k8s/
-│   └── deployment.yaml         # Hardened Namespace, Deployment, Service, HPA & NetworkPolicy
-├── monitoring/
-│   └── prometheus-scrape.yaml  # Prometheus scrape configuration
-├── scripts/
-│   └── verify.sh               # Automated compilation, live HTTP tests & manifest checks
-├── Dockerfile                  # Non-root hardened container definition
-└── README.md
-```
-
-## Run & Verify Locally
+## 3. Operational Runbook & Troubleshooting
 
 ```bash
-# Run full compilation, live HTTP integration tests, and K8s/Dockerfile checks
-./scripts/verify.sh
-
-# Run the service locally on port 8000
-python3 -m app.main
+bash projects/09-end-to-end-production-service/scripts/verify.sh
 ```
+
+* **Port already in use on startup:** Set a different `PORT` environment variable (e.g., `PORT=18080 python3 service/app.py`) when running locally alongside other services.
+* **Readiness probe fails:** Verify `SERVICE_ENV` and downstream dependencies before admitting traffic to the instance.
