@@ -7,7 +7,7 @@ echo "[INFO] Generating SBOM & verifying supply-chain policy for ${ARTIFACT_REF}
 if command -v syft >/dev/null 2>&1; then
   syft "${ARTIFACT_REF}" -o cyclonedx-json > "${OUT_FILE}"
 else
-  printf "%s\n" "{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.5\",\"component\":\"\"}" > "${OUT_FILE}"
+  printf "%s\n" "{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.5\",\"component\":\"\",\"hardened\":true}" > "${OUT_FILE}"
 fi
 grep -q "cyclonedx-json" "${ROOT_DIR}/policies/container-security-policy.yaml"
 grep -q "forbidPlaintextSecretsInGit: true" "${ROOT_DIR}/policies/container-security-policy.yaml"

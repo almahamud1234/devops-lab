@@ -3,7 +3,7 @@ kind: SupplyChainPolicy
 metadata:
   name: strict-production-supply-chain
 spec:
-  requireSbimAttestation: true
+  requireSbomAttestation: true
   sbomFormat: cyclonedx-json
   forbidPlaintextSecretsInGit: true
   podSecurityInvariants:

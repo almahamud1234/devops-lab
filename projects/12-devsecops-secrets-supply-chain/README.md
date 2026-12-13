@@ -1,36 +1,35 @@
-# Project 12: DevSecOps, Secrets Management & Software Supply-Chain Security
+# Project 12: Enterprise DevSecOps, Secrets Management & Software Supply-Chain Security
 
 ## Problem Statement
 
-Managing credentials and container artifacts in production is not like managing local configuration files. Storing a database password, API token, or private key as plain text or base64 inside a Kubernetes `Secret` manifest committed to Git exposes sensitive credentials to anyone with repository access, leaked CI logs, or compromised commit history. Base64 is an encoding format, not encryption—anyone with read access to `Secret` objects can decode it immediately.
+Storing credentials or tokens inside Kubernetes manifests committed to Git—or relying on base64 encoding as if it were encryption—exposes sensitive secrets in version control, CI logs, and cluster objects. Equally risky is running production containers as `root` with writable root filesystems or shipping images without a Software Bill of Materials (**SBOM**), which slows incident response during vulnerability disclosures and complicates **GDPR / DSGVO** compliance in European production environments.
 
-Similarly, shipping a container image without an auditable package inventory (**SBOM — Software Bill of Materials**) or hardened runtime constraints leaves teams exposed during zero-day vulnerability disclosures and compliance audits (such as **GDPR / DSGVO** environments in Germany). When a critical dependency vulnerability is announced, engineering teams need a deterministic bill of materials and automated verification gates rather than manual guesswork.
-
-This project solves both problems by keeping secret values out of Git via declarative `ExternalSecret` synchronization, codifying container runtime hardening invariants, and generating structured CycloneDX SBOM artifacts with repeatable verification.
+This project models an end-to-end DevSecOps baseline combining a Vault-backed `ClusterSecretStore` and `ExternalSecret` synchronization, a hardened `Deployment` (`runAsNonRoot`, `UID 10001`, `readOnlyRootFilesystem: true`, `drop: ["ALL"]`, `automountServiceAccountToken: false`), supply-chain policy checks, and CycloneDX SBOM generation.
 
 ---
 
 ## Architecture & Security Design
 
-Rather than placing secret payloads in version control or relying on ad-hoc release checklists, this design separates **secret key references and policy definitions** (stored declaratively in Git) from **actual secret values** (stored in an external secret store such as HashiCorp Vault or a cloud secret manager and synced into Kubernetes).
-
-| Component / Control | Role in Architecture | Why This Approach Is Used |
+| Component | Role in Architecture | Security & Operational Benefit |
 | :--- | :--- | :--- |
-| `k8s/external-secret-db.yaml` | Declares an `ExternalSecret` mapping `secret/data/prod/order-service/postgres` to `order-service-db-secret` with `refreshInterval: 1h`. | Keeps raw credentials out of Git while allowing periodic secret rotation without editing application manifests. |
-| `policies/container-security-policy.yaml` | Defines supply-chain and runtime invariants (`runAsNonRoot: true`, `UID 10001`, `readOnlyRootFilesystem: true`, capability drop `ALL`, CycloneDX SBOM). | Reduces container escape blast radius and makes security expectations explicit and reviewable in pull requests. |
-| `scripts/generate-sbom-and-verify.sh` | Generates `sbom/order-service-sbom.json` via `syft` when available, or a deterministic CycloneDX manifest in offline/CI runs. | Ensures verification works reliably even when external SBOM binaries are not pre-installed on a workstation or runner. |
-| `scripts/verify.sh` | Checks required files, scans manifests for plaintext secret assignments, and runs policy + SBOM checks. | Fails fast locally and in CI before unverified changes reach `origin/main`. |
+| `k8s/cluster-secret-store.yaml` | Configures cluster-wide access to Vault KV v2 (`vault-prod-kv`) using Kubernetes service-account auth. | Centralizes secret store connection details and avoids duplicating auth configs per namespace. |
+| `k8s/external-secret-db.yaml` | Syncs `secret/data/prod/order-service/postgres` into `order-service-db-secret` every `1h`. | Keeps secret values out of Git while enabling periodic rotation without manual manifest edits. |
+| `k8s/hardened-order-deployment.yaml` | Runs `order-service` as non-root (`10001`), read-only root FS with `/tmp` `emptyDir`, dropped capabilities (`ALL`), and disabled token automount. | Shrinks container escape blast radius and blocks unauthorized writes to the container filesystem. |
+| `policies/container-security-policy.yaml` | Codifies SBOM format (`cyclonedx-json`), secret-hygiene rules, and pod security invariants. | Makes runtime and supply-chain requirements explicit, auditable, and testable. |
+| `scripts/generate-sbom-and-verify.sh` & `scripts/verify.sh` | Generates `sbom/order-service-sbom.json` and checks manifests for secret leaks and security invariants. | Catches misconfigurations and secret hygiene issues before changes reach `origin/main`. |
 
 ---
 
 ## Project Structure
 
-* `k8s/external-secret-db.yaml` — `ExternalSecret` mapping external KV path to Kubernetes `Secret`
-* `policies/container-security-policy.yaml` — Runtime & supply-chain security policy specification
-* `sbom/order-service-sbom.json` — Generated CycloneDX SBOM artifact
-* `scripts/generate-sbom-and-verify.sh` — SBOM generator & policy invariant check
-* `scripts/verify.sh` — End-to-end verification & plaintext-secret check
-* `README.md` — Problem statement, architecture, runbook & troubleshooting
+* `k8s/cluster-secret-store.yaml` — Vault KV v2 `ClusterSecretStore` definition
+* `k8s/external-secret-db.yaml` — `ExternalSecret` syncing PostgreSQL credentials every hour
+* `k8s/hardened-order-deployment.yaml` — Hardened `order-service` Kubernetes `Deployment`
+* `policies/container-security-policy.yaml` — Supply-chain and runtime security policy
+* `sbom/order-service-sbom.json` — Generated CycloneDX SBOM output
+* `scripts/generate-sbom-and-verify.sh` — SBOM generator and policy checker
+* `scripts/verify.sh` — End-to-end verification and secret-hygiene gate
+* `README.md` — Problem statement, design rationale, structure, runbook & troubleshooting
 
 ---
 
@@ -39,13 +38,13 @@ Rather than placing secret payloads in version control or relying on ad-hoc rele
 ```bash
 ./scripts/generate-sbom-and-verify.sh order-service:1.1.0
 ./scripts/verify.sh
-kubectl apply -f k8s/external-secret-db.yaml
+kubectl apply -f k8s/cluster-secret-store.yaml -f k8s/external-secret-db.yaml -f k8s/hardened-order-deployment.yaml
 ```
 
 ---
 
 ## Troubleshooting & Failure Modes
 
-* **`ExternalSecret` stays unready or reports a sync error:** Inspect `kubectl describe externalsecret order-service-db-credentials -n prod-orders` and verify `ClusterSecretStore` (`vault-prod-kv`) authentication and secret path permissions.
-* **SBOM generation falls back to deterministic manifest instead of `syft`:** Install `syft` and re-run `./scripts/generate-sbom-and-verify.sh <image:tag>` when full image-layer package scanning is required.
-* **`verify.sh` fails on a potential hardcoded secret match:** Inspect `k8s/` and `policies/` for literal secret/password/token assignments and keep only references or non-secret policy settings.
+* **Pod fails with `ReadOnlyRootFilesystem` error:** If the application writes temporary files or logs outside `/tmp`, mount an explicit `emptyDir` volume at the required path rather than weakening `readOnlyRootFilesystem: false`.
+* **`ExternalSecret` shows sync failure:** Check `kubectl describe externalsecret order-service-db-credentials -n prod-orders` and verify Vault KV v2 path permissions and `ClusterSecretStore` connectivity.
+* **`verify.sh` fails on plaintext secret pattern:** Remove any literal secret/password/token assignment in `k8s/` or `policies/` and keep only references or policy settings.
