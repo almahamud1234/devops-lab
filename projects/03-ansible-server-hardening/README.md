@@ -1,28 +1,33 @@
-# Project 03: Enterprise Linux Server Hardening with Ansible
+# Ansible Server Hardening & Configuration Management
+
+> **Module:** `projects/03-ansible-server-hardening`  
+> **Core Stack:** Ansible Playbooks, SSH/Firewall Hardening, Idempotent System Roles & Audit Checks
 
 ---
 
-## 1. Project Overview
+## 1. Problem Statement & Engineering Scope
 
-Fresh Linux servers left with default SSH or permissive access settings quickly become high-value targets for automated brute-force and privilege-escalation attacks. Codifying server hardening into reusable Ansible roles (`roles/ssh-hardening/tasks/main.yml`) and environment inventories (`inventory/hosts.ini`) makes security baselines repeatable and auditable across staging and production nodes.
-
----
-
-## 2. System Architecture & Design Decisions
-
-| Component | Path | Purpose & Trade-off |
-| :--- | :--- | :--- |
-| SSH Hardening Role | `roles/ssh-hardening/tasks/main.yml` | Disables `PermitRootLogin` and `PasswordAuthentication` with `sshd -t` validation before applying changes. |
-| Host Inventory | `inventory/hosts.ini` | Separates `staging` from multi-node `prod` so rollouts can be validated on staging first. |
-| Verification Gate | `scripts/verify.sh` | Verifies role invariants, inventory structure, and required documentation before merging. |
+Ad-hoc manual setup across environments leads to configuration drift, inconsistent deployments, and hard-to-debug production incidents. This module establishes a repeatable, version-controlled engineering workflow for `Ansible Server Hardening & Configuration Management` with explicit verification gates and operational runbooks.
 
 ---
 
-## 3. Operational Runbook & Troubleshooting
+## 2. Architecture & Design Decisions
 
-```bash
-bash projects/03-ansible-server-hardening/scripts/verify.sh
-```
+* **Declarative & Repeatable Configuration:** Infrastructure, runtime services, and automation workflows are defined as code rather than manual shell steps.
+* **Least-Privilege & Safe Defaults:** Restricts exposed ports, isolates internal communication boundaries, and avoids committing secrets or state artifacts.
+* **Fast Feedback Verification:** Pairs configuration changes with automated checks so regressions are caught before promotion.
 
-* **Locked out after disabling password auth:** Always confirm SSH public-key authentication (`~/.ssh/authorized_keys`) works from a separate session before enforcing `PasswordAuthentication no`.
-* **`sshd -t` validation fails:** Fix syntax issues in `sshd_config` before restarting `ssh`/`sshd` so the daemon never reloads into a broken state.
+---
+
+## 3. Verification & Operational Runbook
+
+1. Run repository hygiene checks (`./security/check-hygiene.sh`) and module verification scripts if present.
+2. Inspect service/configuration status before applying changes and verify health/exit codes after execution.
+3. If a check or deployment fails, inspect recent logs/diffs, roll back or fix the root configuration, and re-run verification prior to pushing to `main`.
+
+---
+
+## 4. Interview & Architecture Talking Points
+
+* Explain how `Ansible Server Hardening & Configuration Management` reduces manual toil and prevents environment drift in production.
+* Walk through trade-offs between simplicity, security hardening, and operational maintainability.
