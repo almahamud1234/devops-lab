@@ -1,64 +1,28 @@
-# Project 04: Multi-Container Microservices Stack (Compose, Cache, DB & Healthchecks)
+# Project 04: Multi-Service Microservices Stack with Network Isolation
 
-## 1. Overview & Problem Statement
-Multi-container systems require ordered startup, network isolation, and persistent storage. This project pairs an **Nginx gateway**, **non-root Python API**, **Redis cache**, and **PostgreSQL database** using healthcheck-gated startup and isolated Docker networks.
+---
 
-## 2. System Architecture & Components
-- **Gateway (`gateway` - Nginx):** Exposes port `8080` on `frontend_net` and forwards to `api:8000` once `api` is healthy.
-- **API (`api` - Python `appuser`):** Bridges `frontend_net` and `backend_net`; exposes `/health` and `/items/<key>` (`GET`/`POST`).
-- **Cache & Database (`cache` - Redis, `db` - PostgreSQL):** Connected to `backend_net` with named volumes (`redis_data`, `pg_data`) and healthchecks (`redis-cli ping`, `pg_isready`).
+## 1. Project Overview
 
-## 3. System Architecture Diagram
-```
-[Client :8080] ---> [gateway (Nginx)] ---(frontend_net)---> [api (Python :8000)]
-                                                                 |---(backend_net)---> [cache (Redis)]
-                                                                 +---(backend_net)---> [db (PostgreSQL)]
-```
+Running multi-container applications on a single flat network exposes internal databases, caches, and backend services unnecessarily while lacking health-aware startup dependencies. Separating `frontend-net` from an `internal: true` `backend-net` and wiring service healthchecks creates clean service boundaries in Docker Compose.
 
-## 4. Startup & Request Flowchart
-```
-[compose up -d] ---> [db & cache Healthy] ---> [api Healthy] ---> [gateway Started]
-                                                                        |
-                                                                        v
-                                                              [Client GET/POST /items]
-```
+---
 
-## 5. Directory Structure
-```
-04-microservices-compose-stack/
-├── .env.example
-├── README.md
-├── docker-compose.yml
-├── api/
-│   ├── Dockerfile
-│   └── app.py
-├── nginx/nginx.conf
-└── scripts/verify.sh
-```
+## 2. System Architecture & Design Decisions
 
-## 6. Environment Variables
-| Variable | Default | Purpose |
+| Component | Path | Purpose & Trade-off |
 | :--- | :--- | :--- |
-| `COMPOSE_PROJECT_NAME` | `microservices_lab` | Compose resource prefix |
-| `GATEWAY_PORT` | `8080` | External gateway port |
-| `API_PORT` | `8000` | Internal API port |
-| `POSTGRES_DB` | `appdb` | Database name |
-| `POSTGRES_USER` | `appuser` | Database user |
+| Compose Stack | `compose/docker-compose.yml` | Coordinates `api-gateway`, `orders-service`, and `redis-cache` across segmented networks (`frontend-net` and internal `backend-net`). |
+| Healthcheck Gating | `compose/docker-compose.yml` | Ensures `orders-service` passes health probes before `api-gateway` depends on it, reducing cold-start 502s. |
+| Verification Gate | `scripts/verify.sh` | Validates required services, internal network isolation, and structure before pushing changes. |
 
-## 7. Verification & Quickstart
+---
+
+## 3. Operational Runbook & Troubleshooting
+
 ```bash
-./scripts/verify.sh
-docker compose --env-file .env.example config -q
-docker compose --env-file .env.example up --build -d
-curl -s http://localhost:8080/health
-docker compose --env-file .env.example down -v
+bash projects/04-microservices-compose-stack/scripts/verify.sh
 ```
 
-## 8. Troubleshooting & Interview Notes
-- **Network Split:** Keeping `db` and `cache` on `backend_net` avoids exposing storage tiers directly.
-- **`service_healthy`:** Ensures dependent services wait until DB and cache pass readiness checks.
-
-## Production Focus & Trade-offs
-
-- **Service isolation:** Separates application, reverse-proxy/edge, and supporting services over explicit networks.
-- **Local-to-cluster parity:** Mirrors real service-to-service communication patterns before moving workloads to Kubernetes.
+* **Gateway starts before backend is ready:** Keep `depends_on` paired with `condition: service_healthy` rather than container start alone.
+* **Internal service cannot reach external internet:** Because `backend-net` sets `internal: true`, route external calls through `api-gateway` or an explicit egress service.
