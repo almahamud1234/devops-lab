@@ -1,0 +1,15 @@
+name: Enterprise CI/CD Gate
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run repository security hygiene check
+        run: ./security/check-hygiene.sh
+      - name: Run CI verification suite
+        run: bash projects/05-github-actions-cicd/scripts/verify.sh
