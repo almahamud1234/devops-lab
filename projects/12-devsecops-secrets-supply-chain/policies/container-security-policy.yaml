@@ -1,0 +1,15 @@
+apiVersion: security.portfolio.io/v1alpha1
+kind: SupplyChainPolicy
+metadata:
+  name: strict-production-supply-chain
+spec:
+  requireSbomAttestation: true
+  sbomFormat: cyclonedx-json
+  forbidPlaintextSecretsInGit: true
+  podSecurityInvariants:
+    runAsNonRoot: true
+    runAsUser: 10001
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+    dropCapabilities:
+      - ALL
