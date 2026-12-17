@@ -1,0 +1,32 @@
+{
+  "version": "1.0",
+  "confidence_threshold": 0.65,
+  "ambiguity_margin": 0.05,
+  "scoring_weights": {
+    "cosine_multiplier": 1.45,
+    "keyword_bonus": 0.08,
+    "max_score": 0.99
+  },
+  "fallback": {
+    "category": "unclassified-review",
+    "queue": "human-triage",
+    "priority": "medium"
+  },
+  "categories": {
+    "invoice": {
+      "queue": "finance-ap",
+      "priority": "high",
+      "terms": ["invoice", "rechnung", "iban", "total", "due", "vat", "mwst", "eur", "payment", "zahlungsziel"]
+    },
+    "contract": {
+      "queue": "legal-ops",
+      "priority": "medium",
+      "terms": ["agreement", "vertrag", "nda", "clause", "liability", "haftung", "kuendigung", "confidential"]
+    },
+    "incident": {
+      "queue": "sre-oncall",
+      "priority": "critical",
+      "terms": ["outage", "502", "504", "oomkilled", "latency", "sev1", "incident", "downtime", "rollback"]
+    }
+  }
+}
