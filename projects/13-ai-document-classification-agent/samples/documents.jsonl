@@ -1,0 +1,4 @@
+{"id": "doc-01", "expected": "invoice", "text": "Rechnung Nr. 4021: Total due 980.00 EUR incl. MwSt. IBAN DE89370400440532013000 billing@acme.de"}
+{"id": "doc-02", "expected": "contract", "text": "Confidential NDA Agreement: Liability and Haftung clause under German law, Kuendigung 30 days."}
+{"id": "doc-03", "expected": "incident", "text": "SEV1 Outage Alert: 502 and 504 latency spike after release, OOMKilled pods require immediate rollback."}
+{"id": "doc-04", "expected": "unclassified-review", "text": "Hello team, please check the updated office cafeteria schedule for next Tuesday."}
