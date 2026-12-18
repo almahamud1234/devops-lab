@@ -1,5 +1,6 @@
 import hashlib
 import json
+import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -33,6 +34,7 @@ class DocTriageService:
         self.routing_policy = routing_policy
         self.pii_rules = list(pii_rules)
         self.store = store if store is not None else TriageStore()
+        self._lock = threading.Lock()
 
     @classmethod
     def from_config_dir(cls, config_dir: Path) -> "DocTriageService":
@@ -50,10 +52,12 @@ class DocTriageService:
             raise ValueError("Document 'raw_text' must be a non-empty string.")
 
         idem_key = build_idempotency_key(raw_text, idempotency_key)
-        if idem_key in self.store.processed_by_key:
-            cached = dict(self.store.processed_by_key[idem_key])
-            cached["duplicate"] = True
-            return cached
+
+        with self._lock:
+            if idem_key in self.store.processed_by_key:
+                cached = dict(self.store.processed_by_key[idem_key])
+                cached["duplicate"] = True
+                return cached
 
         decision = classify_and_route(raw_text, self.routing_policy, self.pii_rules)
         timestamp = datetime.now(timezone.utc).isoformat()
@@ -67,32 +71,39 @@ class DocTriageService:
             **decision,
         }
 
-        self.store.processed_by_key[idem_key] = record
-        target_queue = record["target_queue"]
-        self.store.queues.setdefault(target_queue, []).append(record)
-        self.store.audit_log.append(
-            {
-                "doc_id": resolved_doc_id,
-                "idempotency_key": idem_key,
-                "processed_at": timestamp,
-                "category": record["category"],
-                "target_queue": target_queue,
-                "priority": record["priority"],
-                "confidence": record["confidence"],
-                "margin_gap": record["margin_gap"],
-                "needs_human_review": record["needs_human_review"],
-                "routing_reason": record["routing_reason"],
-                "pii_redacted": record["pii_redacted"],
-                "redacted_entities": record["redacted_entities"],
-            }
-        )
-        return dict(record)
+        with self._lock:
+            if idem_key in self.store.processed_by_key:
+                cached = dict(self.store.processed_by_key[idem_key])
+                cached["duplicate"] = True
+                return cached
+
+            self.store.processed_by_key[idem_key] = record
+            target_queue = record["target_queue"]
+            self.store.queues.setdefault(target_queue, []).append(record)
+            self.store.audit_log.append(
+                {
+                    "doc_id": resolved_doc_id,
+                    "idempotency_key": idem_key,
+                    "processed_at": timestamp,
+                    "category": record["category"],
+                    "target_queue": target_queue,
+                    "priority": record["priority"],
+                    "confidence": record["confidence"],
+                    "margin_gap": record["margin_gap"],
+                    "needs_human_review": record["needs_human_review"],
+                    "routing_reason": record["routing_reason"],
+                    "pii_redacted": record["pii_redacted"],
+                    "redacted_entities": record["redacted_entities"],
+                }
+            )
+            return dict(record)
 
     def export_state(self, output_path: Path) -> None:
-        payload = {
-            "queues": self.store.queues,
-            "audit_log": self.store.audit_log,
-        }
+        with self._lock:
+            payload = {
+                "queues": self.store.queues,
+                "audit_log": self.store.audit_log,
+            }
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
