@@ -1,0 +1,30 @@
+name: Doc Triage Platform CI
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'projects/14-doc-triage-platform/**'
+      - '.github/workflows/doc-triage-ci.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'projects/14-doc-triage-platform/**'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/14-doc-triage-platform
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run unit and HTTP integration tests
+        run: PYTHONPATH=src python3 -m unittest discover -s tests -v
