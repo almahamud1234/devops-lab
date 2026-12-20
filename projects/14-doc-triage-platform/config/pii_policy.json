@@ -1,0 +1,23 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "name": "IBAN",
+      "pattern": "\\b[A-Z]{2}\\d{2}[A-Z0-9]{11,30}\\b",
+      "replacement": "[REDACTED_IBAN]",
+      "enabled": true
+    },
+    {
+      "name": "EMAIL",
+      "pattern": "[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+",
+      "replacement": "[REDACTED_EMAIL]",
+      "enabled": true
+    },
+    {
+      "name": "DE_PHONE",
+      "pattern": "(?:\\+49|0049|0)\\s*\\d{2,5}[\\s/-]?\\d{5,9}",
+      "replacement": "[REDACTED_PHONE]",
+      "enabled": true
+    }
+  ]
+}
