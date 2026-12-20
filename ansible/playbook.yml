@@ -1,0 +1,21 @@
+---
+- name: Configure local DevOps lab artifact
+  hosts: local_lab
+  gather_facts: false
+
+  vars:
+    lab_dir: "{{ playbook_dir }}/generated"
+    greeting_message: "Ansible Part 20 lab executed cleanly"
+
+  tasks:
+    - name: Ensure generated directory exists
+      ansible.builtin.file:
+        path: "{{ lab_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Write Ansible status file
+      ansible.builtin.copy:
+        dest: "{{ lab_dir }}/ansible-status.txt"
+        content: "{{ greeting_message }}\n"
+        mode: "0644"
