@@ -1,0 +1,16 @@
+services:
+  web:
+    image: ghcr.io/almahamud1234/devops-lab:latest
+    container_name: prod-web
+    restart: unless-stopped
+
+  proxy:
+    image: nginx:alpine
+    container_name: prod-proxy
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - web
+    restart: unless-stopped
