@@ -1,0 +1,10 @@
+{
+  "version": "2.0",
+  "guardrails": {
+    "max_auto_remediations_per_hour": 5,
+    "cooldown_seconds_per_service": 300,
+    "min_confidence_for_auto": 0.70,
+    "critical_blast_radius_requires_approval": true,
+    "protected_namespaces": ["kube-system", "cert-manager"]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "labels": {
+    "alertname": "HighMemoryUsage",
+    "service": "order-api",
+    "namespace": "production",
+    "severity": "warning"
+  },
+  "metrics": {
+    "memory_utilization": 0.93,
+    "cpu_utilization": 0.42,
+    "oom_kills_1h": 1,
+    "restarts_15m": 1
+  },
+  "context": {
+    "blast_radius_tier": "standard",
+    "downstream_services": [
+      "inventory-db",
+      "payment-api"
+    ],
+    "deployment": {
+      "revision": "v2.4.1",
+      "minutes_since_deploy": 140.0,
+      "previous_revision": "v2.4.0"
+    }
+  }
+}

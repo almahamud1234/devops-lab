@@ -1,0 +1,33 @@
+{
+  "playbooks": {
+    "rollback_deployment": {
+      "command": "kubectl rollout undo deployment/{service} -n {namespace}",
+      "requires_approval": true,
+      "description": "Revert deployment to the previous healthy revision."
+    },
+    "rolling_restart": {
+      "command": "kubectl rollout restart deployment/{service} -n {namespace}",
+      "requires_approval": false,
+      "description": "Perform zero-downtime rolling restart to clear memory pressure."
+    },
+    "prune_node_storage": {
+      "command": "kubectl debug node/$(kubectl get pods -n {namespace} -l app={service} -o jsonpath=\"{.items[0].spec.nodeName}\") -it --image=busybox -- chroot /host crictl rmi --prune",
+      "requires_approval": false,
+      "description": "Prune unused container images on the target node."
+    },
+    "scale_up_and_diagnose": {
+      "command": "kubectl scale deployment/{service} -n {namespace} --replicas=+1",
+      "requires_approval": true,
+      "description": "Add one replica to absorb load while engineers inspect traces."
+    }
+  },
+  "diagnostics": [
+    "kubectl get pods -n {namespace} -l app={service} -o wide",
+    "kubectl logs -n {namespace} -l app={service} --tail=100 --previous",
+    "kubectl get events -n {namespace} --field-selector involvedObject.name={service} --sort-by=.lastTimestamp"
+  ],
+  "verification": [
+    "kubectl rollout status deployment/{service} -n {namespace} --timeout=120s",
+    "Verify error_rate_5xx < 0.01 and restarts_15m == 0 over 10m window"
+  ]
+}

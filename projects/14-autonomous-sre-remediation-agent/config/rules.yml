@@ -1,0 +1,57 @@
+{
+  "rules": [
+    {
+      "cause_id": "bad_rollout_regression",
+      "title": "Regression introduced in recent deployment revision",
+      "playbook": "rollback_deployment",
+      "base_confidence": 0.65,
+      "max_confidence": 0.95,
+      "match_mode": "all",
+      "conditions": [
+        {"field": "deployment.minutes_since_deploy", "op": "lte", "value": 30, "bonus": 0.0},
+        {"field": "restarts_15m", "op": "gte", "value": 3, "bonus": 0.15}
+      ],
+      "bonus_conditions": [
+        {"field": "error_rate_5xx", "op": "gte", "value": 0.05, "bonus": 0.15}
+      ]
+    },
+    {
+      "cause_id": "memory_pressure_or_leak",
+      "title": "Working-set memory leak or insufficient memory limit",
+      "playbook": "rolling_restart",
+      "base_confidence": 0.55,
+      "max_confidence": 0.92,
+      "match_mode": "any",
+      "conditions": [
+        {"field": "memory_utilization", "op": "gte", "value": 0.88, "bonus": 0.20},
+        {"field": "oom_kills_1h", "op": "gte", "value": 1, "bonus": 0.15}
+      ],
+      "bonus_conditions": []
+    },
+    {
+      "cause_id": "ephemeral_disk_exhaustion",
+      "title": "Stale container logs or unpruned image layers filling node disk",
+      "playbook": "prune_node_storage",
+      "base_confidence": 0.88,
+      "max_confidence": 0.95,
+      "match_mode": "all",
+      "conditions": [
+        {"field": "disk_free_ratio", "op": "lte", "value": 0.15, "bonus": 0.0}
+      ],
+      "bonus_conditions": []
+    },
+    {
+      "cause_id": "saturation_or_dependency_slowdown",
+      "title": "Traffic saturation or downstream dependency contention",
+      "playbook": "scale_up_and_diagnose",
+      "base_confidence": 0.62,
+      "max_confidence": 0.85,
+      "match_mode": "any",
+      "conditions": [
+        {"field": "p99_latency_ms", "op": "gte", "value": 1500, "bonus": 0.10},
+        {"field": "cpu_utilization", "op": "gte", "value": 0.90, "bonus": 0.10}
+      ],
+      "bonus_conditions": []
+    }
+  ]
+}

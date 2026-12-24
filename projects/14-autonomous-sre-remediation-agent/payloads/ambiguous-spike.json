@@ -1,0 +1,16 @@
+{
+  "labels": {
+    "alertname": "LatencyAnomaly",
+    "service": "search-api",
+    "namespace": "production",
+    "severity": "warning"
+  },
+  "metrics": {
+    "p99_latency_ms": 820,
+    "memory_utilization": 0.52,
+    "cpu_utilization": 0.48
+  },
+  "context": {
+    "blast_radius_tier": "standard"
+  }
+}

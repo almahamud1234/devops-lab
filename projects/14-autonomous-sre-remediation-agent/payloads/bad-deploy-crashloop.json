@@ -1,0 +1,25 @@
+{
+  "labels": {
+    "alertname": "CrashLoopBackOff",
+    "service": "checkout-service",
+    "namespace": "production",
+    "severity": "critical"
+  },
+  "metrics": {
+    "memory_utilization": 0.68,
+    "cpu_utilization": 0.55,
+    "error_rate_5xx": 0.14,
+    "restarts_15m": 6
+  },
+  "context": {
+    "blast_radius_tier": "critical",
+    "downstream_services": [
+      "ledger-api"
+    ],
+    "deployment": {
+      "revision": "v3.1.0-rc2",
+      "minutes_since_deploy": 8.0,
+      "previous_revision": "v3.0.9"
+    }
+  }
+}
