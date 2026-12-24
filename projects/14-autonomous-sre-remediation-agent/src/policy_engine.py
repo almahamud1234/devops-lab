@@ -1,3 +1,4 @@
+from typing import Optional
 from typing import Any, Dict, List
 from .models import IncidentContext, PolicyDecision, RootCauseHypothesis
 
